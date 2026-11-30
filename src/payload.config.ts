@@ -32,7 +32,10 @@ const bearerMatches = (header: string | null) => {
 }
 
 export default buildConfig({
-  serverURL: process.env.SERVER_URL || '',
+  // serverURL also becomes Payload's csrf allowlist, and then a cookie on a request without Origin needs Sec-Fetch-Site.
+  // Browsers send neither on a same-origin GET over plain http (not a secure context), so the admin would bounce back
+  // to the login screen. Only hand it over on https; mail links use siteUrl() instead.
+  serverURL: process.env.SERVER_URL?.startsWith('https://') ? process.env.SERVER_URL : '',
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
