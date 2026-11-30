@@ -1,16 +1,13 @@
 'use client'
 import { useMemo, useState } from 'react'
+import type { BoardCell } from '@/lib/reservations'
+import { addDays } from '@/lib/time'
 import { ApplyForm, type ApplyProps } from './ApplyForm'
 
 export type BoardProgram = { id: number; name: string; price: string; unit: string; minutes?: number | null; note?: string | null; img?: string | null; min: number }
-export type Cell = { id: number; day: string; time: string; held: number; capacity: number; min: number; closed: boolean }
+type Cell = BoardCell
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
-const addDays = (day: string, n: number) => {
-  const d = new Date(`${day}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
 const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))
 const label = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`)
@@ -39,14 +36,18 @@ export function ReserveBoard({
   preselect?: { program?: number; slot?: number }
   form: Omit<ApplyProps, 'selected'>
 }) {
-  const [programId, setProgramId] = useState(preselect?.program ?? programs[0]?.id)
+  // a shared link may name a program that is hidden now: fall back to the first one
+  const known = programs.some((p) => p.id === preselect?.program)
+  const [programId, setProgramId] = useState(known ? preselect!.program! : programs[0]?.id)
   const list = cells[programId] ?? []
+  // the fixed session times, plus any other time staff added, so no session is left off the table
+  const columns = useMemo(() => [...new Set([...times, ...list.map((c) => c.time)])].sort(), [times, list])
   const pre = list.find((c) => c.id === preselect?.slot)
   const weeks = useMemo(() => [...new Set(list.map((c) => mondayOf(c.day)))], [list])
   const [week, setWeek] = useState(Math.max(0, pre ? weeks.indexOf(mondayOf(pre.day)) : 0))
   const [selected, setSelected] = useState<number | undefined>(pre?.id)
   const monday = weeks[Math.min(week, weeks.length - 1)]
-  const program = programs.find((p) => p.id === programId)!
+  const program = programs.find((p) => p.id === programId) ?? programs[0]
   const byKey = new Map(list.map((c) => [`${c.day} ${c.time}`, c]))
   const chosen = list.find((c) => c.id === selected)
 
@@ -90,7 +91,7 @@ export function ReserveBoard({
           <thead>
             <tr>
               <th scope="col">날짜</th>
-              {times.map((t) => (
+              {columns.map((t) => (
                 <th scope="col" key={t}>
                   {hour(t)}
                 </th>
@@ -100,14 +101,14 @@ export function ReserveBoard({
           <tbody>
             {monday &&
               Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
-                const row = times.map((t) => byKey.get(`${day} ${t}`))
+                const row = columns.map((t) => byKey.get(`${day} ${t}`))
                 const none = row.every((c) => !c)
                 const isMonday = new Date(`${day}T00:00:00Z`).getUTCDay() === 1
                 return (
                   <tr key={day} className={none ? 'is-off' : ''}>
                     <th scope="row">{label(day)}</th>
                     {none ? (
-                      <td colSpan={times.length} className="off">
+                      <td colSpan={columns.length} className="off">
                         {isMonday ? '월요일은 쉽니다' : '예약할 수 없는 날'}
                       </td>
                     ) : (
@@ -129,10 +130,12 @@ export function ReserveBoard({
                                 {c.held}
                                 <small>/{c.capacity}명</small>
                               </span>
-                              <span className="cell__bar">
-                                <i style={{ width: `${Math.min(100, (c.held / c.capacity) * 100)}%` }} />
-                                <em style={{ left: `${(c.min / c.capacity) * 100}%` }} />
-                              </span>
+                              {c.capacity > 0 && (
+                                <span className="cell__bar">
+                                  <i style={{ width: `${Math.min(100, (c.held / c.capacity) * 100)}%` }} />
+                                  <em style={{ left: `${Math.min(100, (c.min / c.capacity) * 100)}%` }} />
+                                </span>
+                              )}
                               <span className="cell__state">
                                 <span className="long">{st.text}</span>
                                 <span className="short" aria-hidden="true">

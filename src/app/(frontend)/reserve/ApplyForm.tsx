@@ -1,7 +1,7 @@
 'use client'
 import Script from 'next/script'
 import { useRouter } from 'next/navigation'
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { inquire, reserve, type InquiryState, type ReserveState } from './actions'
 
 type Allergy = { value: string; label: string }
@@ -12,9 +12,13 @@ const Err = ({ id, msg }: { id: string; msg?: string }) => (
   </p>
 )
 
-const resetTurnstile = () => (window as { turnstile?: { reset: () => void } }).turnstile?.reset()
-const TurnstileBox = ({ siteKey }: { siteKey?: string }) =>
-  siteKey ? <div className="cf-turnstile field--full" data-sitekey={siteKey} data-language="ko" /> : null
+// Each form has its own widget; reset only that one (a token is single-use).
+const resetTurnstile = (el?: HTMLElement | null) => {
+  const t = (window as { turnstile?: { reset: (w?: HTMLElement) => void } }).turnstile
+  if (t && el) t.reset(el)
+}
+const TurnstileBox = ({ siteKey, boxRef }: { siteKey?: string; boxRef: React.RefObject<HTMLDivElement | null> }) =>
+  siteKey ? <div ref={boxRef} className="cf-turnstile field--full" data-sitekey={siteKey} data-language="ko" /> : null
 
 export type ApplyProps = {
   selected?: { id: number; programId: number; text: string; held: number; min: number }
@@ -36,8 +40,9 @@ export function ApplyForm(props: ApplyProps) {
   const [picked, setPicked] = useState<string[]>((v.allergies as string[]) ?? [])
   const milk = picked.includes('milk')
   const [done, setDone] = useState<typeof selected>()
+  const widget = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!state.ok && Object.keys(state.errors).length) resetTurnstile()
+    if (!state.ok && Object.keys(state.errors).length) resetTurnstile(widget.current)
     // a successful application changes the counts in the table above
     if (state.ok) {
       setDone(selected)
@@ -53,6 +58,11 @@ export function ApplyForm(props: ApplyProps) {
       <div className="notice-ok" role="status">
         <h3 className="t-card">신청이 접수됐어요. 전날 저녁에 열리는지 문자로 알려 드려요.</h3>
         <p>전날 저녁까지 인원이 모이지 않으면 다음 모집 회차로 옮겨 드릴지 문자로 여쭤봅니다. 결제는 체험 당일 별관에서 합니다.</p>
+        {state.cancelPath && (
+          <p>
+            오실 수 없게 되면 <a className="link" href={state.cancelPath}>이 신청 취소 페이지</a>에서 취소해 주세요. 주소를 저장해 두시면 편해요.
+          </p>
+        )}
         {slot && (
           <>
             <p className="t-card">{more ? `${more}명만 더 모이면 열려요. 친구에게 알려 주세요.` : '이 회차는 열려요. 같이 갈 친구에게도 알려 주세요.'}</p>
@@ -161,7 +171,7 @@ export function ApplyForm(props: ApplyProps) {
           </label>
         </fieldset>
 
-        <TurnstileBox siteKey={turnstileKey} />
+        <TurnstileBox siteKey={turnstileKey} boxRef={widget} />
         <div className="btn-row">
           <button className="btn btn--primary" type="submit" disabled={pending || milk} aria-busy={pending || undefined}>
             예약 신청하기
@@ -202,11 +212,12 @@ function ShareButton({ text, slotId, programId }: { text: string; slotId: number
 export function InquiryForm({ turnstileKey, kind, times = [], minPeople }: { turnstileKey?: string; kind: 'org' | 'party'; times?: string[]; minPeople?: number }) {
   const party = kind === 'party'
   const id = (k: string) => `${kind}-${k}`
+  const widget = useRef<HTMLDivElement>(null)
   const [state, action, pending] = useActionState<InquiryState, FormData>(inquire, { ok: false, errors: {} })
   const v = state.values ?? {}
   const e = state.errors
   useEffect(() => {
-    if (!state.ok && Object.keys(state.errors).length) resetTurnstile()
+    if (!state.ok && Object.keys(state.errors).length) resetTurnstile(widget.current)
   }, [state])
   if (state.ok)
     return (
@@ -252,7 +263,7 @@ export function InquiryForm({ turnstileKey, kind, times = [], minPeople }: { tur
             <Err id={id('time-err')} msg={e.preferredTime} />
           </div>
         )}
-        <TurnstileBox siteKey={turnstileKey} />
+        <TurnstileBox siteKey={turnstileKey} boxRef={widget} />
         <div className="btn-row">
           <button className="btn btn--secondary" type="submit" disabled={pending}>
             {party ? '우리 모임 회차 요청하기' : '단체 문의 보내기'}

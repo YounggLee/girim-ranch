@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto'
 import { sql } from '@payloadcms/db-postgres'
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
 import { loadFull, mailCancelledByRanch, mailConfirmed, mailRejected } from '../lib/emails'
 import { ALLERGIES } from '../lib/booking'
 import { dbOf, refuse } from '../lib/guards'
@@ -24,6 +24,31 @@ const NEXT: Record<string, string[]> = {
 export const normalizePhone = (v: string) => v.replace(/[^0-9]/g, '')
 
 const adminOnly = ({ req }: { req: { user?: unknown } }) => Boolean(req.user)
+const HELD = ['requested', 'confirmed']
+
+/**
+ * Staff edits get the same seat check as public bookings: creating, moving to another session, raising the
+ * headcount or putting a booking back into a held status locks the session row and counts the others.
+ */
+async function guardCapacity({ data, operation, originalDoc, req, slotId }: { data: any; operation: string; originalDoc: any; req: PayloadRequest; slotId?: number }) {
+  const status = data.status ?? originalDoc?.status ?? 'requested'
+  const headcount = Number(data.headcount ?? originalDoc?.headcount ?? 0)
+  const oldSlot = typeof originalDoc?.slot === 'object' ? originalDoc?.slot?.id : originalDoc?.slot
+  const grows =
+    operation === 'create' ||
+    slotId !== oldSlot ||
+    headcount > Number(originalDoc?.headcount ?? 0) ||
+    (HELD.includes(status) && !HELD.includes(originalDoc?.status))
+  if (!slotId || !HELD.includes(status) || !grows) return
+  const db = await dbOf(req)
+  await db.execute(sql`SELECT id FROM slots WHERE id = ${slotId} FOR UPDATE`)
+  const { rows } = await db.execute(sql`
+    SELECT coalesce(s.capacity, p.capacity, 0) AS cap,
+      coalesce((SELECT sum(r.headcount) FROM reservations r WHERE r.slot_id = s.id AND r.status IN ('requested', 'confirmed') AND r.id <> ${originalDoc?.id ?? 0}), 0)::int AS held
+    FROM slots s JOIN programs p ON p.id = s.program_id WHERE s.id = ${slotId}`)
+  const left = Number(rows[0]?.cap ?? 0) - Number(rows[0]?.held ?? 0)
+  if (headcount > left) throw refuse(left > 0 ? `이 회차 남은 자리는 ${left}명입니다.` : '이 회차는 자리가 다 찼습니다.')
+}
 
 export const Reservations: CollectionConfig = {
   slug: 'reservations',
@@ -102,6 +127,7 @@ export const Reservations: CollectionConfig = {
           const slot = await req.payload.findByID({ collection: 'slots', id: slotId, depth: 0, req, disableErrors: true })
           data.startsAt = slot?.startsAt ?? null
         }
+        await guardCapacity({ data, operation, originalDoc, req, slotId })
         if (operation === 'create') return { ...data, cancelToken: randomBytes(32).toString('hex') }
         if (!data.status || data.status === originalDoc?.status) return data
         // Read the status under a row lock: a customer's cancel may have landed since this form was opened.

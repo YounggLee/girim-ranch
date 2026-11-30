@@ -1,10 +1,10 @@
 'use server'
 import { headers } from 'next/headers'
-import { createInquiry, createReservation, heldOn, ReservationError, validateInput, type FieldErrors, type InquiryErrors, type ReservationInput } from '@/lib/reservations'
+import { createInquiry, createReservation, findCancelPath, heldOn, ReservationError, validateInput, validateInquiry, type FieldErrors, type InquiryErrors, type ReservationInput } from '@/lib/reservations'
 import { payloadClient } from '@/lib/public'
 import { verifyTurnstile } from '@/lib/turnstile'
 
-export type ReserveState = { ok: boolean; errors: FieldErrors; values?: Record<string, string | string[]>; slotId?: number; held?: number }
+export type ReserveState = { ok: boolean; errors: FieldErrors; values?: Record<string, string | string[]>; slotId?: number; held?: number; cancelPath?: string }
 export type InquiryState = { ok: boolean; errors: InquiryErrors; values?: Record<string, string> }
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? '')
@@ -39,8 +39,8 @@ export async function reserve(_prev: ReserveState, form: FormData): Promise<Rese
   if (!(await human(form))) return { ok: false, values, errors: { form: BOT } }
   try {
     const payload = await payloadClient()
-    await createReservation(payload, input)
-    return { ok: true, errors: {}, slotId: input.slotId, held: await heldOn(payload, input.slotId!) }
+    const id = await createReservation(payload, input)
+    return { ok: true, errors: {}, slotId: input.slotId, held: await heldOn(payload, input.slotId!), cancelPath: await findCancelPath(payload, id) }
   } catch (e) {
     if (e instanceof ReservationError) return { ok: false, values, errors: e.errors }
     console.error(e)
@@ -50,9 +50,12 @@ export async function reserve(_prev: ReserveState, form: FormData): Promise<Rese
 
 export async function inquire(_prev: InquiryState, form: FormData): Promise<InquiryState> {
   const values = Object.fromEntries(['kind', 'orgName', 'contact', 'headcount', 'preferredDate', 'preferredTime'].map((k) => [k, str(form, k)]))
+  const input = { ...values, kind: values.kind as 'org' | 'party', headcount: Number(values.headcount) || 0 }
+  const fieldErrors = validateInquiry(input)
+  if (Object.keys(fieldErrors).length) return { ok: false, values, errors: fieldErrors }
   if (!(await human(form))) return { ok: false, values, errors: { form: BOT } }
   try {
-    const r = await createInquiry(await payloadClient(), { ...values, kind: values.kind as 'org' | 'party', headcount: Number(values.headcount) || 0 })
+    const r = await createInquiry(await payloadClient(), input)
     return r.ok ? { ok: true, errors: {} } : { ok: false, values, errors: r.errors }
   } catch (e) {
     console.error(e)

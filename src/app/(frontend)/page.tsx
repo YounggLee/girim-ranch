@@ -95,7 +95,7 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-            <p className="note">회차 {hours}, 별관에서 직원이 진행해요. 결제는 현장에서.</p>
+            <p className="note">{settings.weekendInfo || `회차 ${hours}, 별관에서 직원이 진행해요.`} 결제는 현장에서.</p>
             <a className="btn" href="/reserve">
               예약 현황 보기
             </a>
@@ -204,7 +204,7 @@ export default async function HomePage() {
           </div>
         </section>
       </main>
-      <SiteFooter phone={phone} />
+      <SiteFooter phone={phone} address={settings.address} />
     </>
   )
 }

@@ -66,7 +66,7 @@ export default async function ReservePage({ searchParams }: { searchParams: Prom
           </div>
         </section>
       </main>
-      <SiteFooter phone={phone} />
+      <SiteFooter phone={phone} address={settings.address} />
     </>
   )
 }

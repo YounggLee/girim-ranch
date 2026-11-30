@@ -64,7 +64,7 @@ export default async function CancelPage({ params }: { params: Promise<{ token: 
           </div>
         </section>
       </main>
-      <SiteFooter phone={settings.phone} />
+      <SiteFooter phone={settings.phone} address={settings.address} />
     </>
   )
 }

@@ -3,8 +3,10 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import config from '@/payload.config'
 import {
+  bookingBoard,
   cancelByToken,
   createInquiry,
+  findCancelPath,
   createReservation,
   heldSeats,
   ReservationError,
@@ -385,5 +387,45 @@ describe('계정과 역할', () => {
     ).resolves.toBeTruthy()
     // staff run the day: they can read and confirm applications
     await expect(payload.find({ collection: 'reservations', overrideAccess: false, user: staff })).resolves.toBeTruthy()
+  })
+})
+
+describe('관리 화면의 정원과 예약 표', () => {
+  it('직원이 예약을 옮기거나 인원을 늘려도 정원을 넘길 수 없다', async () => {
+    const p = await program({ capacity: 4 })
+    const full = await slot(p.id, undefined, '11:00')
+    const other = await slot(p.id, undefined, '13:00')
+    await createReservation(payload, person(full.id, { headcount: 4 }))
+    const id = await createReservation(payload, person(other.id, { headcount: 2 }))
+    await expect(payload.update({ collection: 'reservations', id, data: { slot: full.id } })).rejects.toThrow(/자리가 다 찼습니다/)
+    await expect(payload.update({ collection: 'reservations', id, data: { headcount: 5 } })).rejects.toThrow(/남은 자리는 4명/)
+    await expect(payload.update({ collection: 'reservations', id, data: { headcount: 3 } })).resolves.toBeTruthy()
+    await expect(
+      payload.create({ collection: 'reservations', data: { slot: full.id, name: '전화 손님', phone: '01033334444', headcount: 1, childAges: '7살', allergies: ['none'], status: 'requested' } }),
+    ).rejects.toThrow(/자리가 다 찼습니다/)
+  })
+
+  it('예약 표는 지난 회차를 빼고, 휴무일을 표시하고, 신청 인원을 센다', async () => {
+    const p = await program({ capacity: 6 })
+    await slot(p.id, addDays(today(), -1))
+    const open = await slot(p.id, addDays(today(), 2))
+    const closedDay = addDays(today(), 3)
+    await slot(p.id, closedDay)
+    await createReservation(payload, person(open.id, { headcount: 2 }))
+    await payload.create({ collection: 'closedDays', data: { date: noon(closedDay) } })
+    const [board] = await bookingBoard(payload)
+    expect(board.cells.map((c) => [c.day, c.held, c.capacity, c.closed])).toEqual([
+      [addDays(today(), 2), 2, 6, false],
+      [closedDay, 0, 6, true],
+    ])
+  })
+
+  it('온라인 신청자는 접수 화면에서 자기 취소 주소를 받는다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const id = await createReservation(payload, person(s.id))
+    const path = await findCancelPath(payload, id)
+    expect(path).toMatch(/^\/cancel\/[a-f0-9]{64}$/)
+    expect(await cancelByToken(payload, path!.split('/').pop()!)).toEqual({ ok: true })
   })
 })

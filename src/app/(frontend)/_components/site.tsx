@@ -27,7 +27,7 @@ export function Header() {
   )
 }
 
-export function SiteFooter({ phone }: { phone?: string | null }) {
+export function SiteFooter({ phone, address }: { phone?: string | null; address?: string | null }) {
   const p = phone || MILKSHOP_PHONE
   return (
     <footer className="foot">
@@ -36,7 +36,7 @@ export function SiteFooter({ phone }: { phone?: string | null }) {
           <i aria-hidden="true" />
           기림목장 밀크샵
         </span>
-        <span>세종 조치원읍 문예회관길 27 (도도리파크)</span>
+        <span>{address || '세종 조치원읍 문예회관길 27'} (도도리파크)</span>
         <span>
           전화 <a href={`tel:${p.replace(/[^0-9]/g, '')}`}>{p}</a>
         </span>

@@ -1,7 +1,7 @@
 import type { ServerProps } from 'payload'
 import React from 'react'
 import { MIN_GROUPS } from '../lib/booking'
-import { heldSeats } from '../lib/reservations'
+import { heldSeats, slotCapacity } from '../lib/reservations'
 import { addDays, formatSlot, kstDay } from '../lib/time'
 import type { Program } from '../payload-types'
 
@@ -14,13 +14,15 @@ const list = (where: string) => `/admin/collections/reservations?${where}&sort=s
  */
 export default async function OpsDashboard({ payload, user }: ServerProps) {
   const role = (user as { role?: string } | undefined)?.role
-  const today = kstDay(new Date())
+  const now = new Date().toISOString()
+  const today = kstDay(now)
   const weekEnd = addDays(today, 7)
+  // only sessions still ahead: a request for a past session that never filled is not today's work
   const [pending, allergy, inquiries, { docs: slots }] = await Promise.all([
-    payload.count({ collection: 'reservations', where: { status: { equals: 'requested' } } }),
+    payload.count({ collection: 'reservations', where: { status: { equals: 'requested' }, startsAt: { greater_than: now } } }),
     payload.count({
       collection: 'reservations',
-      where: { status: { in: ['requested', 'confirmed'] }, allergies: { not_in: ['none'] }, startsAt: { greater_than: new Date().toISOString() } },
+      where: { status: { in: ['requested', 'confirmed'] }, allergies: { not_in: ['none'] }, startsAt: { greater_than: now } },
     }),
     payload.count({ collection: 'inquiries', where: { status: { equals: 'new' } } }),
     payload.find({ collection: 'slots', where: { day: { greater_than_equal: today, less_than: weekEnd } }, sort: 'startsAt', pagination: false, depth: 1 }),
@@ -29,7 +31,7 @@ export default async function OpsDashboard({ payload, user }: ServerProps) {
   const rows = slots
     .map((s) => {
       const p = s.program as Program
-      const cap = s.capacity ?? p.capacity ?? 0
+      const cap = slotCapacity(s, p)
       const min = p.minPeople ?? MIN_GROUPS
       const n = held.get(s.id) ?? 0
       return { s, p, cap, min, n, state: n >= cap ? '마감' : n >= min ? '열림' : `${min - n}명 더 필요` }
@@ -55,9 +57,9 @@ export default async function OpsDashboard({ payload, user }: ServerProps) {
         </p>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
-        {kpi('확정 대기 신청', pending.totalDocs, list('where[status][equals]=requested'))}
+        {kpi('확정 대기 신청', pending.totalDocs, list(`where[status][equals]=requested&where[startsAt][greater_than]=${now}`))}
         {kpi('7일 안에 열리는 회차', opening, '/admin/collections/slots')}
-        {kpi('알레르기 표시된 신청', allergy.totalDocs, list('where[allergies][not_in]=none&where[status][in]=requested,confirmed'), true)}
+        {kpi('알레르기 표시된 신청', allergy.totalDocs, list(`where[allergies][not_in]=none&where[status][in]=requested,confirmed&where[startsAt][greater_than]=${now}`), true)}
         {kpi('새 단체·모임 문의', inquiries.totalDocs, '/admin/collections/inquiries?where[status][equals]=new')}
       </div>
       <div style={box}>

@@ -74,28 +74,6 @@ export async function heldSeats(payload: Payload, slotIds: number[], req?: Paylo
 
 export const slotCapacity = (slot: Slot, program: Program) => slot.capacity ?? program.capacity ?? 0
 
-/** Future slots of a program that takes weekday applications, minus closed days, with groups held and capacity. */
-export async function openSlots(payload: Payload, programId: number, now = new Date()) {
-  const [{ docs: slots }, { docs: closed }] = await Promise.all([
-    payload.find({
-      collection: 'slots',
-      where: { program: { equals: programId }, startsAt: { greater_than: now.toISOString() } },
-      sort: 'startsAt',
-      pagination: false,
-      depth: 1,
-    }),
-    payload.find({ collection: 'closedDays', where: { day: { greater_than_equal: kstDay(now) } }, pagination: false, depth: 0 }),
-  ])
-  const closedDays = new Set(closed.map((c) => c.day))
-  const open = slots.filter((s) => !closedDays.has(s.day!))
-  const held = await heldSeats(payload, open.map((s) => s.id))
-  return open.map((s) => {
-    const capacity = slotCapacity(s, s.program as Program)
-    const h = held.get(s.id) ?? 0
-    return { slot: s, held: h, capacity, left: Math.max(0, capacity - h) }
-  })
-}
-
 /**
  * Creates a request for a slot. The slot row is locked for the length of the transaction,
  * so two people asking for the last seats at the same moment cannot both get them.
@@ -157,6 +135,12 @@ export async function createReservation(payload: Payload, raw: Partial<Reservati
     payload.logger.error({ err, msg: `예약 ${id} 접수 메일 발송 실패` })
   }
   return id
+}
+
+/** The customer's own cancel page. The form takes no email, so the success screen is where they get it. */
+export async function findCancelPath(payload: Payload, id: number) {
+  const r = await payload.findByID({ collection: 'reservations', id, depth: 0, overrideAccess: true, select: { cancelToken: true } })
+  return r.cancelToken ? `/cancel/${r.cancelToken}` : undefined
 }
 
 /** Seats held on one slot now, for the "N more and it opens" prompt after a submit. */
@@ -225,8 +209,8 @@ export async function sendReminders(payload: Payload, now = new Date()) {
 export type InquiryInput = { kind: 'org' | 'party'; orgName: string; contact: string; headcount: number; preferredDate: string; preferredTime?: string }
 export type InquiryErrors = Partial<Record<keyof InquiryInput | 'form', string>>
 
-/** 기관·단체 문의: four fields, saved for the owner and mailed to the owner. */
-export async function createInquiry(payload: Payload, raw: Partial<InquiryInput>) {
+/** Field checks for an inquiry, so the form can fail before it spends its anti-bot token. */
+export function validateInquiry(raw: Partial<InquiryInput>): InquiryErrors {
   const t = (v?: string) => (v ?? '').trim()
   const e: InquiryErrors = {}
   const party = raw.kind === 'party'
@@ -237,7 +221,15 @@ export async function createInquiry(payload: Payload, raw: Partial<InquiryInput>
   if (!t(raw.preferredDate) || t(raw.preferredDate).length > 100) e.preferredDate = '희망 날짜를 적어 주세요. 예: 1월 13일 수요일'
   if (party && !e.headcount && raw.headcount! < MIN_GROUPS) e.headcount = `${MIN_GROUPS}명 이상이 함께 오면 회차를 열 수 있습니다.`
   if (party && !SESSION_TIMES.includes(raw.preferredTime ?? '')) e.preferredTime = '회차를 골라 주세요.'
+  return e
+}
+
+/** 기관·단체 문의 and 우리 모임으로 열기: saved for staff and mailed to the shop's alert address. */
+export async function createInquiry(payload: Payload, raw: Partial<InquiryInput>) {
+  const t = (v?: string) => (v ?? '').trim()
+  const e = validateInquiry(raw)
   if (Object.keys(e).length) return { ok: false as const, errors: e }
+  const party = raw.kind === 'party'
   const doc = await payload.create({
     collection: 'inquiries',
     data: {
@@ -290,7 +282,7 @@ export async function bookingBoard(payload: Payload, weeks = 8, now = new Date()
         day: s.day!,
         time: s.startTime,
         held: held.get(s.id) ?? 0,
-        capacity: s.capacity ?? p.capacity ?? 0,
+        capacity: slotCapacity(s, p),
         min: p.minPeople ?? MIN_GROUPS,
         closed: closedDays.has(s.day!),
       })) as BoardCell[],

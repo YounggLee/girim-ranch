@@ -1,5 +1,5 @@
 import React from 'react'
-import { Header } from './_components/site'
+import { Header, SiteFooter } from './_components/site'
 
 export default function NotFound() {
   return (
@@ -17,6 +17,7 @@ export default function NotFound() {
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   )
 }
