@@ -242,7 +242,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <div className="wrap">
             <div className="section-head">
               <h2 id="group-h">기관·단체 문의</h2>
-              <p>유치원, 어린이집, 돌봄교실 같은 단체 체험은 대표가 직접 일정을 잡습니다. 네 가지만 남겨 주시면 연락드립니다.</p>
+              <p>유치원, 어린이집, 돌봄교실 같은 단체 체험은 따로 일정을 잡습니다. 네 가지만 남겨 주시면 밀크샵에서 연락드립니다.</p>
             </div>
             <div className="reserve-grid">
               <InquiryForm kind="org" turnstileKey={turnstileKey} />

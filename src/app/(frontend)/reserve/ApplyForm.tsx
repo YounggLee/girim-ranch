@@ -220,7 +220,7 @@ export function InquiryForm({ turnstileKey, kind, times = [], minPeople }: { tur
   if (state.ok)
     return (
       <div className="notice-ok" role="status">
-        <p className="t-card">{party ? '회차 요청을 받았습니다. 열 수 있는지 확인해 문자로 알려 드립니다.' : '문의를 받았습니다. 대표가 담당자 연락처로 연락드립니다.'}</p>
+        <p className="t-card">{party ? '회차 요청을 받았습니다. 밀크샵에서 열 수 있는지 확인해 문자로 알려 드립니다.' : '문의를 받았습니다. 밀크샵에서 담당자 연락처로 연락드립니다.'}</p>
       </div>
     )
   return (
