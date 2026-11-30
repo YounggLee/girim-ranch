@@ -17,8 +17,25 @@ const resetTurnstile = (el?: HTMLElement | null) => {
   const t = (window as { turnstile?: { reset: (w?: HTMLElement) => void } }).turnstile
   if (t && el) t.reset(el)
 }
-const TurnstileBox = ({ siteKey, boxRef }: { siteKey?: string; boxRef: React.RefObject<HTMLDivElement | null> }) =>
-  siteKey ? <div ref={boxRef} className="cf-turnstile field--full" data-sitekey={siteKey} data-language="ko" /> : null
+type TurnstileApi = { render: (el: HTMLElement, o: Record<string, string>) => string; remove: (id: string) => void }
+// The form mounts inside a modal after the script has loaded, so the widget is rendered by hand, not by the script's scan.
+function TurnstileBox({ siteKey, boxRef }: { siteKey?: string; boxRef: React.RefObject<HTMLDivElement | null> }) {
+  useEffect(() => {
+    if (!siteKey) return
+    let widget: string | undefined
+    const timer = setInterval(() => {
+      const t = (window as { turnstile?: TurnstileApi }).turnstile
+      if (!t || !boxRef.current) return
+      clearInterval(timer)
+      widget = t.render(boxRef.current, { sitekey: siteKey, language: 'ko' })
+    }, 100)
+    return () => {
+      clearInterval(timer)
+      if (widget) (window as { turnstile?: TurnstileApi }).turnstile?.remove(widget)
+    }
+  }, [siteKey, boxRef])
+  return siteKey ? <div ref={boxRef} className="field--full" /> : null
+}
 
 export type ApplyProps = {
   selected?: { id: number; programId: number; text: string; held: number; min: number; price?: string }
@@ -82,7 +99,7 @@ export function ApplyForm(props: ApplyProps) {
 
   return (
     <form action={action} noValidate>
-      {turnstileKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
+      {turnstileKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" />}
       <input type="hidden" name="slotId" value={selected?.id ?? ''} />
       <div className={`picked${selected ? '' : ' picked--none'}`} aria-live="polite">
         {selected ? (
