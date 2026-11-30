@@ -4,7 +4,7 @@ import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { ko } from '@payloadcms/translations/languages/ko'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, generatePayloadCookie } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
@@ -41,12 +41,29 @@ export default buildConfig({
     meta: { titleSuffix: ' · 기림목장 관리' },
     // The dashboard is OpsDashboard alone; the sidebar already lists every collection, so no collection cards below it.
     dashboard: { widgets: [], defaultLayout: [] },
-    components: { beforeDashboard: ['/components/OpsDashboard'], beforeNavLinks: ['/components/NavHome'] },
+    components: { beforeDashboard: ['/components/OpsDashboard'], beforeNavLinks: ['/components/NavHome'], beforeLogin: ['/components/DemoLogin'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
   collections: [Reservations, Slots, Programs, ClosedDays, Users, Media],
   globals: [SiteSettings],
   endpoints: [
+    {
+      // Hackathon demo: one-click login as staff or owner from the login screen (DemoLogin). Off unless DEMO_LOGIN=1.
+      path: '/demo-login',
+      method: 'post',
+      handler: async (req) => {
+        const as = new URL(req.url!).searchParams.get('as')
+        const who = { staff: ['staff@girim.example', process.env.DEMO_STAFF_PASSWORD], owner: ['admin@girim.example', process.env.DEMO_OWNER_PASSWORD] }[as ?? '']
+        if (process.env.DEMO_LOGIN !== '1' || !who?.[1]) return Response.json({ error: 'not found' }, { status: 404 })
+        const { token } = await req.payload.login({ collection: 'users', data: { email: who[0]!, password: who[1] }, req })
+        const cookie = generatePayloadCookie({
+          collectionAuthConfig: req.payload.collections.users.config.auth,
+          cookiePrefix: req.payload.config.cookiePrefix,
+          token: token!,
+        })
+        return new Response(null, { status: 303, headers: { Location: '/admin', 'Set-Cookie': cookie } })
+      },
+    },
     {
       path: '/cron/reminders',
       method: 'post',
