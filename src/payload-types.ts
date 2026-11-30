@@ -210,9 +210,17 @@ export interface Program {
   photo?: (number | null) | Media;
   kind: 'booking' | 'info';
   /**
-   * 평일 신청을 받는 체험의 회차당 기본 정원입니다.
+   * 회차당 기본 정원입니다.
    */
   capacity?: number | null;
+  /**
+   * 회차에 이만큼 모이면 엽니다. 1이면 신청 즉시 열립니다.
+   */
+  minPeople?: number | null;
+  /**
+   * 예: /assets/img/ill-butter.jpg. 사진을 올리면 사진이 먼저 보입니다.
+   */
+  illustration?: string | null;
   sortOrder?: number | null;
   visible?: boolean | null;
   updatedAt: string;
@@ -271,6 +279,8 @@ export interface ClosedDay {
  */
 export interface User {
   id: number;
+  name?: string | null;
+  role: 'staff' | 'owner';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -437,6 +447,8 @@ export interface ProgramsSelect<T extends boolean = true> {
   photo?: T;
   kind?: T;
   capacity?: T;
+  minPeople?: T;
+  illustration?: T;
   sortOrder?: T;
   visible?: T;
   updatedAt?: T;
@@ -491,6 +503,8 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -558,7 +572,7 @@ export interface SiteSetting {
   noticeVisible?: boolean | null;
   noticeText?: string | null;
   /**
-   * 주말 시간표와 전화 예약 안내. 빈 줄로 문단을 나눕니다.
+   * 체험 요일·시간 안내. 빈 줄로 문단을 나눕니다.
    */
   weekendInfo?: string | null;
   phone?: string | null;

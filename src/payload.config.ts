@@ -37,7 +37,7 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' · 기림목장 관리' },
-    components: { beforeDashboard: ['/components/PendingRequests'] },
+    components: { beforeDashboard: ['/components/OpsDashboard'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
   collections: [Reservations, Inquiries, Programs, Slots, ClosedDays, Media, Users],

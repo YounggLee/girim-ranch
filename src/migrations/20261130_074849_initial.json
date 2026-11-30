@@ -491,11 +491,24 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'info'"
+          "default": "'booking'"
         },
         "capacity": {
           "name": "capacity",
           "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "min_people": {
+          "name": "min_people",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 4
+        },
+        "illustration": {
+          "name": "illustration",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -1094,6 +1107,20 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "role": {
+          "name": "role",
+          "type": "enum_users_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'staff'"
         },
         "updated_at": {
           "name": "updated_at",
@@ -2106,6 +2133,14 @@
         "booking",
         "info"
       ]
+    },
+    "public.enum_users_role": {
+      "name": "enum_users_role",
+      "schema": "public",
+      "values": [
+        "staff",
+        "owner"
+      ]
     }
   },
   "schemas": {},
@@ -2118,6 +2153,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "6095b246-1220-4d25-9b5c-88b798fdcff1",
+  "id": "dc76add1-0184-4b7b-9495-e710dd2c35ef",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

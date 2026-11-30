@@ -1,9 +1,9 @@
 'use client'
 import Script from 'next/script'
+import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useState } from 'react'
 import { inquire, reserve, type InquiryState, type ReserveState } from './actions'
 
-export type SlotOption = { id: number; day: string; dayLabel: string; time: string; state: 'gathering' | 'open' | 'full'; label: string; held: number; capacity: number }
 type Allergy = { value: string; label: string }
 
 const Err = ({ id, msg }: { id: string; msg?: string }) => (
@@ -16,31 +16,39 @@ const resetTurnstile = () => (window as { turnstile?: { reset: () => void } }).t
 const TurnstileBox = ({ siteKey }: { siteKey?: string }) =>
   siteKey ? <div className="cf-turnstile field--full" data-sitekey={siteKey} data-language="ko" /> : null
 
-export function ApplyForm(props: {
-  slots: SlotOption[]
-  preselect?: number
+export type ApplyProps = {
+  selected?: { id: number; programId: number; text: string; held: number; min: number }
   allergies: readonly Allergy[]
   milkBlock: string
-  minPeople: number
   maxGroups: number
   requireGuardian: boolean
   retention: string
   turnstileKey?: string
-}) {
-  const { slots, preselect, allergies, milkBlock, minPeople, maxGroups, requireGuardian, retention, turnstileKey } = props
+}
+
+export function ApplyForm(props: ApplyProps) {
+  const { selected, allergies, milkBlock, maxGroups, requireGuardian, retention, turnstileKey } = props
+  const router = useRouter()
   const [state, action, pending] = useActionState<ReserveState, FormData>(reserve, { ok: false, errors: {} })
   const v = state.values ?? {}
   const str = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : '')
   const e = state.errors
   const [picked, setPicked] = useState<string[]>((v.allergies as string[]) ?? [])
   const milk = picked.includes('milk')
+  const [done, setDone] = useState<typeof selected>()
   useEffect(() => {
     if (!state.ok && Object.keys(state.errors).length) resetTurnstile()
+    // a successful application changes the counts in the table above
+    if (state.ok) {
+      setDone(selected)
+      router.refresh()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   if (state.ok) {
-    const slot = slots.find((x) => x.id === state.slotId)
-    const more = Math.max(0, minPeople - (state.held ?? 0))
+    const slot = done ?? selected
+    const more = Math.max(0, (slot?.min ?? 0) - (state.held ?? 0))
     return (
       <div className="notice-ok" role="status">
         <h3 className="t-card">신청이 접수됐어요. 전날 저녁에 열리는지 문자로 알려 드려요.</h3>
@@ -48,7 +56,7 @@ export function ApplyForm(props: {
         {slot && (
           <>
             <p className="t-card">{more ? `${more}명만 더 모이면 열려요. 친구에게 알려 주세요.` : '이 회차는 열려요. 같이 갈 친구에게도 알려 주세요.'}</p>
-            <ShareButton text={`기림목장 평일 버터 만들기 ${slot.dayLabel} ${slot.time}, ${more ? `${more}명만 더 모이면 열려요` : '열려요'}`} slotId={slot.id} />
+            <ShareButton text={`기림목장 밀크샵 ${slot.text}, ${more ? `${more}명만 더 모이면 열려요` : '열려요'}`} slotId={slot.id} programId={slot.programId} />
           </>
         )}
       </div>
@@ -65,36 +73,19 @@ export function ApplyForm(props: {
   return (
     <form action={action} noValidate>
       {turnstileKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />}
-      <fieldset className="field">
-        <legend>모집 중인 회차</legend>
-        <ul className="sessions">
-          {slots.map((s) => (
-            <li className="session" key={s.id} id={`s-${s.id}`}>
-              <input
-                type="radio"
-                name="slotId"
-                id={`slot-${s.id}`}
-                value={s.id}
-                disabled={s.state === 'full'}
-                defaultChecked={(str('slotId') || String(preselect ?? '')) === String(s.id)}
-                aria-describedby="slot-err"
-              />
-              <label htmlFor={`slot-${s.id}`} data-state={s.state}>
-                <span className="session__when">
-                  {s.dayLabel} {s.time}
-                </span>
-                <span className="meter" role="img" aria-label={`${s.held}명 신청, ${minPeople}명이면 열림, 정원 ${s.capacity}명`}>
-                  <span className="meter__fill" style={{ width: `${Math.min(100, (s.held / s.capacity) * 100)}%` }} />
-                  <span className="meter__min" style={{ left: `${(minPeople / s.capacity) * 100}%` }} />
-                </span>
-                <small>{s.label}</small>
-              </label>
-            </li>
-          ))}
-        </ul>
+      <input type="hidden" name="slotId" value={selected?.id ?? ''} />
+      <div className={`picked${selected ? '' : ' picked--none'}`} aria-live="polite">
+        {selected ? (
+          <>
+            <span className="picked__label">고른 회차</span>
+            <b>{selected.text}</b>
+            <span>{selected.held >= selected.min ? '열리는 회차예요' : `지금 ${selected.held}명 · ${selected.min - selected.held}명 더 모이면 열려요`}</span>
+          </>
+        ) : (
+          <span>위 표에서 날짜와 시간을 눌러 회차를 골라 주세요.</span>
+        )}
         <Err id="slot-err" msg={e.slotId} />
-      </fieldset>
-
+      </div>
       <div className="form" style={{ marginTop: 'var(--s-7)' }}>
         <div className="field">
           <label htmlFor="f-name">보호자 이름</label>
@@ -173,7 +164,7 @@ export function ApplyForm(props: {
         <TurnstileBox siteKey={turnstileKey} />
         <div className="btn-row">
           <button className="btn btn--primary" type="submit" disabled={pending || milk} aria-busy={pending || undefined}>
-            평일 버터 만들기 신청하기
+            예약 신청하기
           </button>
         </div>
         <p className="form__status" role="status">
@@ -184,12 +175,12 @@ export function ApplyForm(props: {
   )
 }
 
-function ShareButton({ text, slotId }: { text: string; slotId: number }) {
+function ShareButton({ text, slotId, programId }: { text: string; slotId: number; programId: number }) {
   const [done, setDone] = useState('')
   const share = async () => {
-    const url = `${location.origin}/?s=${slotId}#apply`
+    const url = `${location.origin}/reserve?p=${programId}&s=${slotId}`
     try {
-      if (navigator.share) await navigator.share({ title: '기림목장 평일 버터 만들기', text, url })
+      if (navigator.share) await navigator.share({ title: '기림목장 밀크샵 체험 예약', text, url })
       else {
         await navigator.clipboard.writeText(`${text}\n${url}`)
         setDone('링크를 복사했어요. 카카오톡에 붙여 넣어 보내 주세요.')

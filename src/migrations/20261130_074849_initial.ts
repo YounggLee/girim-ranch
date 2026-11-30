@@ -8,6 +8,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "public"."enum_inquiries_preferred_time" AS ENUM('11:00', '13:00', '15:00');
   CREATE TYPE "public"."enum_inquiries_status" AS ENUM('new', 'contacted');
   CREATE TYPE "public"."enum_programs_kind" AS ENUM('booking', 'info');
+  CREATE TYPE "public"."enum_users_role" AS ENUM('staff', 'owner');
   CREATE TABLE "reservations_allergies" (
   	"order" integer NOT NULL,
   	"parent_id" integer NOT NULL,
@@ -56,8 +57,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"duration_minutes" numeric,
   	"note" varchar,
   	"photo_id" integer,
-  	"kind" "enum_programs_kind" DEFAULT 'info' NOT NULL,
+  	"kind" "enum_programs_kind" DEFAULT 'booking' NOT NULL,
   	"capacity" numeric,
+  	"min_people" numeric DEFAULT 4,
+  	"illustration" varchar,
   	"sort_order" numeric DEFAULT 0,
   	"visible" boolean DEFAULT true,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -112,6 +115,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   CREATE TABLE "users" (
   	"id" serial PRIMARY KEY NOT NULL,
+  	"name" varchar,
+  	"role" "enum_users_role" DEFAULT 'staff' NOT NULL,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"email" varchar NOT NULL,
@@ -281,5 +286,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "public"."enum_inquiries_kind";
   DROP TYPE "public"."enum_inquiries_preferred_time";
   DROP TYPE "public"."enum_inquiries_status";
-  DROP TYPE "public"."enum_programs_kind";`)
+  DROP TYPE "public"."enum_programs_kind";
+  DROP TYPE "public"."enum_users_role";`)
 }

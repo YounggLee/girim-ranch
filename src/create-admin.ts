@@ -1,5 +1,5 @@
 /**
- * Creates the owner's admin account from ADMIN_EMAIL and ADMIN_PASSWORD, so a fresh deploy never leaves
+ * Creates an account from ADMIN_EMAIL and ADMIN_PASSWORD (ADMIN_ROLE=staff for a staff account, else the owner), so a fresh deploy never leaves
  * Payload's open "create first user" screen to whoever reaches /admin first. Usage: pnpm create-admin
  */
 import { getPayload } from 'payload'
@@ -15,7 +15,7 @@ const payload = await getPayload({ config })
 const { totalDocs } = await payload.count({ collection: 'users', where: { email: { equals: email } } })
 if (totalDocs) payload.logger.info(`${email} 계정이 이미 있습니다.`)
 else {
-  await payload.create({ collection: 'users', data: { email, password } })
+  await payload.create({ collection: 'users', data: { email, password, role: process.env.ADMIN_ROLE === 'staff' ? 'staff' : 'owner' } })
   payload.logger.info(`${email} 관리자 계정을 만들었습니다.`)
 }
 process.exit(0)

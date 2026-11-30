@@ -15,8 +15,9 @@ export const RECRUIT = [
 export const SHOW_SESSIONS = 4 // the nearest recruiting sessions the page shows
 export const SESSION_MINUTES = 30
 export const MILKSHOP_PHONE = '044-415-1977'
-// Winter break weekdays: Tuesday to Friday (closed Mondays, weekends run on the phone timetable)
-export const SEASON = { from: '2026-12-29', to: '2027-02-26', skip: ['2027-01-01'] }
+// Booking window: open Tuesday to Sunday, closed Mondays. Holidays go in 휴무일 in the admin.
+export const SEASON = { from: '2026-12-01', to: '2027-02-28', skip: ['2027-01-01'] }
+export const OPEN_WEEKDAYS = [0, 2, 3, 4, 5, 6] // Sunday=0; Monday closed
 
 export const ALLERGIES = [
   { value: 'milk', label: '우유·유제품' },
@@ -28,11 +29,11 @@ export const ALLERGIES = [
 export const MILK_BLOCK =
   '우유 알레르기가 있는 아이는 참여할 수 없습니다. 재료를 만지거나 냄새를 맡는 것만으로도 증상이 생길 수 있습니다.'
 
-/** How a date reads to a parent: still gathering, open (confirmed), or full. */
-export function sessionState(held: number, capacity: number) {
+/** How a session reads to a customer: still gathering, open, or full. */
+export function sessionState(held: number, capacity: number, min = MIN_GROUPS) {
   if (held >= capacity) return { key: 'full' as const, label: '마감' }
-  if (held >= MIN_GROUPS) return { key: 'open' as const, label: `열려요 · 남은 자리 ${capacity - held}명` }
-  return { key: 'gathering' as const, label: `지금 ${held}명 · ${MIN_GROUPS}명 모이면 열려요` }
+  if (held >= min) return { key: 'open' as const, label: `열려요 · 남은 자리 ${capacity - held}명` }
+  return { key: 'gathering' as const, label: `지금 ${held}명 · ${min}명 모이면 열려요` }
 }
 
 /** The recruiting sessions of the season: each RECRUIT weekday and time, as KST day and 'HH:MM'. */
@@ -42,13 +43,12 @@ export function recruitSessions() {
   )
 }
 
-/** Every Tuesday to Friday in the season, as KST 'YYYY-MM-DD'. */
+/** Every open day in the booking window, as KST 'YYYY-MM-DD'. */
 export function seasonDays() {
   const days: string[] = []
   for (let d = new Date(`${SEASON.from}T00:00:00Z`); d <= new Date(`${SEASON.to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
     const day = d.toISOString().slice(0, 10)
-    const wd = d.getUTCDay()
-    if (wd >= 2 && wd <= 5 && !SEASON.skip.includes(day)) days.push(day)
+    if (OPEN_WEEKDAYS.includes(d.getUTCDay()) && !SEASON.skip.includes(day)) days.push(day)
   }
   return days
 }

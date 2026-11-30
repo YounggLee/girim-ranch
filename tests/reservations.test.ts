@@ -65,7 +65,7 @@ afterEach(() => {
 })
 
 beforeEach(async () => {
-  await (payload.db as any).drizzle.execute(sql`TRUNCATE reservations, inquiries, slots, closed_days, programs RESTART IDENTITY CASCADE`)
+  await (payload.db as any).drizzle.execute(sql`TRUNCATE reservations, inquiries, slots, closed_days, programs, users RESTART IDENTITY CASCADE`)
   await payload.updateGlobal({ slug: 'siteSettings', data: { ownerEmail: 'owner@test.example' } })
 })
 
@@ -368,5 +368,22 @@ describe('관리 화면 보호', () => {
     await createReservation(payload, person(early.id))
     const { docs } = await payload.find({ collection: 'reservations', sort: 'startsAt', depth: 0 })
     expect(docs.map((d) => d.slot)).toEqual([early.id, late.id])
+  })
+})
+
+describe('계정과 역할', () => {
+  it('직원은 계정을 만들거나 자기 역할을 바꿀 수 없고, 대표는 직원 계정을 만든다', async () => {
+    const owner = await payload.create({ collection: 'users', data: { email: 'owner@test.example', password: 'owner-pass-1234', role: 'owner' } })
+    const staff = await payload.create({ collection: 'users', data: { email: 'staff@test.example', password: 'staff-pass-1234', role: 'staff' } })
+    await expect(
+      payload.create({ collection: 'users', overrideAccess: false, user: staff, data: { email: 'x@test.example', password: 'x-pass-12345678', role: 'staff' } }),
+    ).rejects.toThrow()
+    const self = await payload.update({ collection: 'users', id: staff.id, overrideAccess: false, user: staff, data: { role: 'owner' } })
+    expect(self.role).toBe('staff')
+    await expect(
+      payload.create({ collection: 'users', overrideAccess: false, user: owner, data: { email: 'new@test.example', password: 'new-pass-1234', role: 'staff' } }),
+    ).resolves.toBeTruthy()
+    // staff run the day: they can read and confirm applications
+    await expect(payload.find({ collection: 'reservations', overrideAccess: false, user: staff })).resolves.toBeTruthy()
   })
 })

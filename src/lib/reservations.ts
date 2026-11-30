@@ -258,3 +258,41 @@ export async function createInquiry(payload: Payload, raw: Partial<InquiryInput>
   }
   return { ok: true as const }
 }
+
+export type BoardCell = { id: number; day: string; time: string; held: number; capacity: number; min: number; closed: boolean }
+
+/**
+ * Everything the reservation table shows: each bookable program and its sessions from today for `weeks` weeks,
+ * with seats held. Closed days come back marked, so the table can grey them out instead of hiding them.
+ */
+export async function bookingBoard(payload: Payload, weeks = 8, now = new Date()) {
+  const from = kstDay(now)
+  const to = addDays(from, weeks * 7)
+  const [{ docs: programs }, { docs: closed }] = await Promise.all([
+    payload.find({ collection: 'programs', where: { visible: { equals: true }, kind: { equals: 'booking' } }, sort: 'sortOrder', pagination: false, depth: 1 }),
+    payload.find({ collection: 'closedDays', where: { day: { greater_than_equal: from } }, pagination: false, depth: 0 }),
+  ])
+  const closedDays = new Set(closed.map((c) => c.day))
+  const { docs: slots } = await payload.find({
+    collection: 'slots',
+    where: { program: { in: programs.map((p) => p.id) }, startsAt: { greater_than: now.toISOString() }, day: { less_than: to } },
+    sort: 'startsAt',
+    pagination: false,
+    depth: 0,
+  })
+  const held = await heldSeats(payload, slots.map((s) => s.id))
+  return programs.map((p) => ({
+    program: p,
+    cells: slots
+      .filter((s) => s.program === p.id)
+      .map((s) => ({
+        id: s.id,
+        day: s.day!,
+        time: s.startTime,
+        held: held.get(s.id) ?? 0,
+        capacity: s.capacity ?? p.capacity ?? 0,
+        min: p.minPeople ?? MIN_GROUPS,
+        closed: closedDays.has(s.day!),
+      })) as BoardCell[],
+  }))
+}

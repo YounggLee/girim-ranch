@@ -27,7 +27,7 @@ const adminOnly = ({ req }: { req: { user?: unknown } }) => Boolean(req.user)
 
 export const Reservations: CollectionConfig = {
   slug: 'reservations',
-  labels: { singular: '평일 신청', plural: '평일 신청' },
+  labels: { singular: '예약 신청', plural: '예약 신청' },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['startsAt', 'name', 'phone', 'headcount', 'childAges', 'allergies', 'status', 'noShowHistory'],

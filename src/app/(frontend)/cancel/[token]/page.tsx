@@ -5,7 +5,7 @@ import { payloadClient, telLink } from '@/lib/public'
 import { getSettings } from '@/lib/site'
 import { formatSlot } from '@/lib/time'
 import type { Program, Slot } from '@/payload-types'
-import { Header, SubFooter } from '../../_components/site'
+import { Header, SiteFooter } from '../../_components/site'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: '예약 취소 · 기림목장', robots: { index: false } }
@@ -27,10 +27,10 @@ export default async function CancelPage({ params }: { params: Promise<{ token: 
   const slot = r?.slot as (Slot & { program: Program }) | undefined
   return (
     <>
-      <Header home={false} />
-      <main id="top" className="sub">
-        <section className="section" aria-labelledby="cancel-h">
-          <div className="wrap">
+      <Header />
+      <main id="top" className="page">
+        <section className="wrap section" aria-labelledby="cancel-h">
+          <div>
             <div className="sub-head">
               <h1 id="cancel-h">예약 취소</h1>
             </div>
@@ -64,7 +64,7 @@ export default async function CancelPage({ params }: { params: Promise<{ token: 
           </div>
         </section>
       </main>
-      <SubFooter phone={settings.phone} />
+      <SiteFooter phone={settings.phone} />
     </>
   )
 }
