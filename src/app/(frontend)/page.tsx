@@ -1,5 +1,5 @@
 import React from 'react'
-import { MILKSHOP_PHONE, SESSION_TIMES } from '@/lib/booking'
+import { CAFE_HOURS, MILKSHOP_PHONE, SESSION_TIMES } from '@/lib/booking'
 import { lines, mapLink, payloadClient, photoOf, telLink, visiblePrograms } from '@/lib/public'
 import { REVIEWS } from '@/lib/reviews'
 import { getSettings, won } from '@/lib/site'
@@ -32,6 +32,20 @@ export default async function HomePage() {
               기림목장 밀크샵
             </h1>
             <p className="lead">목장 우유와 아이스크림을 파는 카페입니다. 카페에서 버터·아이스크림·화덕피자 만들기 체험도 예약을 받아 운영해요.</p>
+            <dl className="hours">
+              {CAFE_HOURS.map((h) => (
+                <div key={h.days}>
+                  <dt>{h.days}</dt>
+                  <dd>{h.time}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>전화</dt>
+                <dd>
+                  <a href={telLink(phone)}>{phone}</a>
+                </dd>
+              </div>
+            </dl>
             <div className="btns">
               <a className="btn" href="/reserve">
                 체험 예약하기
@@ -169,6 +183,7 @@ export default async function HomePage() {
               <p>
                 전화 <a href={telLink(phone)}>{phone}</a>
               </p>
+              <p>카페 {CAFE_HOURS.map((h) => `${h.days} ${h.time}`).join(', ')}</p>
               {settings.address && (
                 <a className="btn btn--ghost" href={mapLink(settings.address)}>
                   지도에서 길찾기

@@ -1,5 +1,5 @@
 import React from 'react'
-import { MILKSHOP_PHONE } from '@/lib/booking'
+import { CAFE_HOURS, MILKSHOP_PHONE } from '@/lib/booking'
 
 /** Draft A header: the name with the cow-spot mark, four words, and the one main action. */
 export function Header() {
@@ -40,6 +40,7 @@ export function SiteFooter({ phone }: { phone?: string | null }) {
         <span>
           전화 <a href={`tel:${p.replace(/[^0-9]/g, '')}`}>{p}</a>
         </span>
+        <span>카페 {CAFE_HOURS.map((h) => `${h.days} ${h.time}`).join(' · ')}</span>
         <span>그림은 AI로 만든 일러스트입니다</span>
       </div>
     </footer>

@@ -15,6 +15,11 @@ export const RECRUIT = [
 export const SHOW_SESSIONS = 4 // the nearest recruiting sessions the page shows
 export const SESSION_MINUTES = 30
 export const MILKSHOP_PHONE = '044-415-1977'
+// Café opening hours (owner, 2026-11-30)
+export const CAFE_HOURS = [
+  { days: '화~일', time: '11:00 ~ 18:00' },
+  { days: '월요일', time: '쉽니다' },
+]
 // Booking window: open Tuesday to Sunday, closed Mondays. Holidays go in 휴무일 in the admin.
 export const SEASON = { from: '2026-12-01', to: '2027-02-28', skip: ['2027-01-01'] }
 export const OPEN_WEEKDAYS = [0, 2, 3, 4, 5, 6] // Sunday=0; Monday closed
