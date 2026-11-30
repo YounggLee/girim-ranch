@@ -8,6 +8,8 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // the design drafts are static files; /drafts opens their index
+  redirects: async () => [{ source: '/drafts', destination: '/drafts/index.html', permanent: false }],
   images: {
     localPatterns: [
       {
