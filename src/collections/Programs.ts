@@ -38,8 +38,8 @@ async function syncSlots(req: PayloadRequest, programId: number, times: string[]
 
 export const Programs: CollectionConfig = {
   slug: 'programs',
-  labels: { singular: '체험', plural: '체험' },
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'price', 'priceUnit', 'kind', 'visible'], group: '체험' },
+  labels: { singular: '체험', plural: '체험 프로그램·가격' },
+  admin: { useAsTitle: 'name', defaultColumns: ['name', 'price', 'priceUnit', 'kind', 'visible'], group: '운영 설정' },
   defaultSort: 'sortOrder',
   fields: [
     { name: 'name', label: '이름', type: 'text', required: true },

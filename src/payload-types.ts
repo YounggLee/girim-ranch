@@ -68,11 +68,11 @@ export interface Config {
   blocks: {};
   collections: {
     reservations: Reservation;
-    programs: Program;
     slots: Slot;
+    programs: Program;
     closedDays: ClosedDay;
-    media: Media;
     users: User;
+    media: Media;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -81,11 +81,11 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     reservations: ReservationsSelect<false> | ReservationsSelect<true>;
-    programs: ProgramsSelect<false> | ProgramsSelect<true>;
     slots: SlotsSelect<false> | SlotsSelect<true>;
+    programs: ProgramsSelect<false> | ProgramsSelect<true>;
     closedDays: ClosedDaysSelect<false> | ClosedDaysSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -337,24 +337,24 @@ export interface PayloadLockedDocument {
         value: number | Reservation;
       } | null)
     | ({
-        relationTo: 'programs';
-        value: number | Program;
-      } | null)
-    | ({
         relationTo: 'slots';
         value: number | Slot;
+      } | null)
+    | ({
+        relationTo: 'programs';
+        value: number | Program;
       } | null)
     | ({
         relationTo: 'closedDays';
         value: number | ClosedDay;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -424,6 +424,23 @@ export interface ReservationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slots_select".
+ */
+export interface SlotsSelect<T extends boolean = true> {
+  program?: T;
+  date?: T;
+  startTime?: T;
+  capacity?: T;
+  blocked?: T;
+  blockNote?: T;
+  day?: T;
+  startsAt?: T;
+  label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "programs_select".
  */
 export interface ProgramsSelect<T extends boolean = true> {
@@ -445,23 +462,6 @@ export interface ProgramsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "slots_select".
- */
-export interface SlotsSelect<T extends boolean = true> {
-  program?: T;
-  date?: T;
-  startTime?: T;
-  capacity?: T;
-  blocked?: T;
-  blockNote?: T;
-  day?: T;
-  startsAt?: T;
-  label?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "closedDays_select".
  */
 export interface ClosedDaysSelect<T extends boolean = true> {
@@ -470,24 +470,6 @@ export interface ClosedDaysSelect<T extends boolean = true> {
   day?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -513,6 +495,24 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
