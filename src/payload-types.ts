@@ -68,7 +68,6 @@ export interface Config {
   blocks: {};
   collections: {
     reservations: Reservation;
-    inquiries: Inquiry;
     programs: Program;
     slots: Slot;
     closedDays: ClosedDay;
@@ -82,7 +81,6 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     reservations: ReservationsSelect<false> | ReservationsSelect<true>;
-    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     programs: ProgramsSelect<false> | ProgramsSelect<true>;
     slots: SlotsSelect<false> | SlotsSelect<true>;
     closedDays: ClosedDaysSelect<false> | ClosedDaysSelect<true>;
@@ -184,6 +182,11 @@ export interface Slot {
    * 비우면 체험의 기본 정원을 씁니다. 0이면 마감입니다.
    */
   capacity?: number | null;
+  /**
+   * 전화로 받은 단체 예약 등으로 이 회차를 예약 페이지에서 마감으로 보입니다. 이미 들어온 신청은 그대로 둡니다. 목록에서 여러 회차를 골라 한 번에 바꿀 수 있습니다.
+   */
+  blocked?: boolean | null;
+  blockNote?: string | null;
   day?: string | null;
   startsAt?: string | null;
   label?: string | null;
@@ -213,6 +216,26 @@ export interface Program {
    * 회차당 기본 정원입니다.
    */
   capacity?: number | null;
+  /**
+   * 이 체험을 여는 시각입니다. 바꾸고 저장하면 앞으로의 날짜에 새 시각의 회차가 생기고, 뺀 시각의 회차는 예약 페이지에서 사라집니다. 비우면 등록된 회차를 모두 보여 줍니다.
+   */
+  sessionTimes?:
+    | (
+        | '11:00'
+        | '11:30'
+        | '12:00'
+        | '12:30'
+        | '13:00'
+        | '13:30'
+        | '14:00'
+        | '14:30'
+        | '15:00'
+        | '15:30'
+        | '16:00'
+        | '16:30'
+        | '17:00'
+      )[]
+    | null;
   /**
    * 회차에 이만큼 모이면 엽니다. 1이면 신청 즉시 열립니다.
    */
@@ -244,22 +267,6 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries".
- */
-export interface Inquiry {
-  id: number;
-  kind: 'org' | 'party';
-  orgName: string;
-  contact: string;
-  headcount: number;
-  preferredDate: string;
-  preferredTime?: ('11:00' | '13:00' | '15:00') | null;
-  status?: ('new' | 'contacted') | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -328,10 +335,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reservations';
         value: number | Reservation;
-      } | null)
-    | ({
-        relationTo: 'inquiries';
-        value: number | Inquiry;
       } | null)
     | ({
         relationTo: 'programs';
@@ -421,21 +424,6 @@ export interface ReservationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries_select".
- */
-export interface InquiriesSelect<T extends boolean = true> {
-  kind?: T;
-  orgName?: T;
-  contact?: T;
-  headcount?: T;
-  preferredDate?: T;
-  preferredTime?: T;
-  status?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "programs_select".
  */
 export interface ProgramsSelect<T extends boolean = true> {
@@ -447,6 +435,7 @@ export interface ProgramsSelect<T extends boolean = true> {
   photo?: T;
   kind?: T;
   capacity?: T;
+  sessionTimes?: T;
   minPeople?: T;
   illustration?: T;
   sortOrder?: T;
@@ -463,6 +452,8 @@ export interface SlotsSelect<T extends boolean = true> {
   date?: T;
   startTime?: T;
   capacity?: T;
+  blocked?: T;
+  blockNote?: T;
   day?: T;
   startsAt?: T;
   label?: T;

@@ -2,8 +2,8 @@ import { sql } from '@payloadcms/db-postgres'
 import { createLocalReq, ValidationError, type Payload, type PayloadRequest } from 'payload'
 import type { Program, Slot } from '../payload-types'
 import { normalizePhone } from '../collections/Reservations'
-import { loadFull, mailInquiry, mailReminder, mailRequested } from './emails'
-import { ALLERGIES, MAX_GROUPS, MILK_BLOCK, MIN_GROUPS, REQUIRE_GUARDIAN, SESSION_TIMES } from './booking'
+import { loadFull, mailReminder, mailRequested } from './emails'
+import { ALLERGIES, MAX_GROUPS, MILK_BLOCK, MIN_GROUPS, REQUIRE_GUARDIAN } from './booking'
 import { addDays, kstDay } from './time'
 
 export type ReservationInput = {
@@ -74,6 +74,9 @@ export async function heldSeats(payload: Payload, slotIds: number[], req?: Paylo
 
 export const slotCapacity = (slot: Slot, program: Program) => slot.capacity ?? program.capacity ?? 0
 
+/** Whether the program still runs at this time. An empty list means every slot it has. */
+export const runsAt = (program: Program, time: string) => !program.sessionTimes?.length || program.sessionTimes.includes(time as never)
+
 /**
  * Creates a request for a slot. The slot row is locked for the length of the transaction,
  * so two people asking for the last seats at the same moment cannot both get them.
@@ -94,6 +97,7 @@ export async function createReservation(payload: Payload, raw: Partial<Reservati
     if (!slot) throw new ReservationError({ slotId: '없는 날짜입니다.' })
     const program = slot.program as Program
     if (!program.visible || program.kind !== 'booking') throw new ReservationError({ slotId: '지금은 신청을 받지 않는 체험입니다.' })
+    if (slot.blocked || !runsAt(program, slot.startTime)) throw new ReservationError({ slotId: '이 회차는 마감되었습니다. 다른 회차를 골라 주세요.' })
     if (new Date(slot.startsAt!) <= now) throw new ReservationError({ slotId: '이미 지난 날짜입니다. 다른 날을 골라 주세요.' })
     const { totalDocs: closed } = await payload.count({ collection: 'closedDays', where: { day: { equals: slot.day } }, req })
     if (closed) throw new ReservationError({ slotId: '이날은 쉬는 날입니다. 다른 날을 골라 주세요.' })
@@ -116,7 +120,7 @@ export async function createReservation(payload: Payload, raw: Partial<Reservati
         guardianConfirmed: Boolean(input.guardianConfirmed),
         privacyConsent: true,
         marketingConsent: Boolean(input.marketingConsent),
-        status: 'requested',
+        status: 'confirmed', // no review step: booking is confirmed at once
       },
       req,
       overrideAccess: true,
@@ -206,52 +210,7 @@ export async function sendReminders(payload: Payload, now = new Date()) {
   return { day: tomorrow, sent: ids.length - failed, failed }
 }
 
-export type InquiryInput = { kind: 'org' | 'party'; orgName: string; contact: string; headcount: number; preferredDate: string; preferredTime?: string }
-export type InquiryErrors = Partial<Record<keyof InquiryInput | 'form', string>>
-
-/** Field checks for an inquiry, so the form can fail before it spends its anti-bot token. */
-export function validateInquiry(raw: Partial<InquiryInput>): InquiryErrors {
-  const t = (v?: string) => (v ?? '').trim()
-  const e: InquiryErrors = {}
-  const party = raw.kind === 'party'
-  if (raw.kind !== 'org' && !party) e.form = '문의 종류가 잘못되었습니다.'
-  if (!t(raw.orgName) || t(raw.orgName).length > 100) e.orgName = party ? '모임 이름이나 대표자 이름을 적어 주세요.' : '기관명을 적어 주세요.'
-  if (!/^0\d{8,10}$/.test(normalizePhone(t(raw.contact)))) e.contact = '담당자 연락처를 전화번호로 적어 주세요.'
-  if (!Number.isInteger(raw.headcount) || raw.headcount! < 1 || raw.headcount! > 500) e.headcount = '인원을 숫자로 적어 주세요.'
-  if (!t(raw.preferredDate) || t(raw.preferredDate).length > 100) e.preferredDate = '희망 날짜를 적어 주세요. 예: 1월 13일 수요일'
-  if (party && !e.headcount && raw.headcount! < MIN_GROUPS) e.headcount = `${MIN_GROUPS}명 이상이 함께 오면 회차를 열 수 있습니다.`
-  if (party && !SESSION_TIMES.includes(raw.preferredTime ?? '')) e.preferredTime = '회차를 골라 주세요.'
-  return e
-}
-
-/** 기관·단체 문의 and 우리 모임으로 열기: saved for staff and mailed to the shop's alert address. */
-export async function createInquiry(payload: Payload, raw: Partial<InquiryInput>) {
-  const t = (v?: string) => (v ?? '').trim()
-  const e = validateInquiry(raw)
-  if (Object.keys(e).length) return { ok: false as const, errors: e }
-  const party = raw.kind === 'party'
-  const doc = await payload.create({
-    collection: 'inquiries',
-    data: {
-      kind: party ? 'party' : 'org',
-      orgName: t(raw.orgName),
-      contact: t(raw.contact),
-      headcount: raw.headcount!,
-      preferredDate: t(raw.preferredDate),
-      preferredTime: party ? (raw.preferredTime as '11:00' | '13:00' | '15:00') : undefined,
-      status: 'new',
-    },
-    overrideAccess: true,
-  })
-  try {
-    await mailInquiry(payload, doc)
-  } catch (err) {
-    payload.logger.error({ err, msg: `단체 문의 ${doc.id} 알림 메일 발송 실패` })
-  }
-  return { ok: true as const }
-}
-
-export type BoardCell = { id: number; day: string; time: string; held: number; capacity: number; min: number; closed: boolean }
+export type BoardCell = { id: number; programId: number; day: string; time: string; held: number; capacity: number; min: number; closed: boolean; blocked: boolean }
 
 /**
  * Everything the reservation table shows: each bookable program and its sessions from today for `weeks` weeks,
@@ -276,15 +235,17 @@ export async function bookingBoard(payload: Payload, weeks = 8, now = new Date()
   return programs.map((p) => ({
     program: p,
     cells: slots
-      .filter((s) => s.program === p.id)
+      .filter((s) => s.program === p.id && runsAt(p, s.startTime))
       .map((s) => ({
         id: s.id,
+        programId: p.id,
         day: s.day!,
         time: s.startTime,
         held: held.get(s.id) ?? 0,
         capacity: slotCapacity(s, p),
         min: p.minPeople ?? MIN_GROUPS,
         closed: closedDays.has(s.day!),
+        blocked: Boolean(s.blocked),
       })) as BoardCell[],
   }))
 }

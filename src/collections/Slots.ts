@@ -5,7 +5,7 @@ import { formatSlot, kstDay, kstInstant, TIME_RE } from '../lib/time'
 export const Slots: CollectionConfig = {
   slug: 'slots',
   labels: { singular: '회차', plural: '회차' },
-  admin: { useAsTitle: 'label', defaultColumns: ['label', 'program', 'capacity'], group: '체험' },
+  admin: { useAsTitle: 'label', defaultColumns: ['label', 'program', 'capacity', 'blocked', 'blockNote'], group: '체험' },
   defaultSort: 'startsAt',
   fields: [
     {
@@ -26,6 +26,14 @@ export const Slots: CollectionConfig = {
       validate: (v: string | null | undefined) => (v && TIME_RE.test(v)) || '시각은 14:30 형식으로 적어 주세요.',
     },
     { name: 'capacity', label: '정원 (명)', type: 'number', min: 0, admin: { description: '비우면 체험의 기본 정원을 씁니다. 0이면 마감입니다.' } },
+    {
+      name: 'blocked',
+      label: '온라인 예약 막기',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { description: '전화로 받은 단체 예약 등으로 이 회차를 예약 페이지에서 마감으로 보입니다. 이미 들어온 신청은 그대로 둡니다. 목록에서 여러 회차를 골라 한 번에 바꿀 수 있습니다.' },
+    },
+    { name: 'blockNote', label: '막은 이유 (직원만 봄)', type: 'text', admin: { placeholder: '예: 해님유치원 단체 20명, 전화 예약', condition: (data) => Boolean(data?.blocked) } },
     // Derived on save so the site and the reminder job can query by KST day and instant.
     { name: 'day', type: 'text', index: true, admin: { hidden: true } },
     { name: 'startsAt', type: 'date', index: true, admin: { hidden: true } },

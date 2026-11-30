@@ -1,15 +1,16 @@
 // Values the owner has not confirmed yet are marked (가정). Change them here; the page and the checks follow.
-export const MIN_GROUPS = 4 // (가정) a weekday session opens once this many people have applied
-export const MAX_GROUPS = 8 // (가정) the most people one staff member can run at a time
-// The ranch's fixed session times (seen on site). Whether butter runs at all three is not confirmed: drop one here.
-export const SESSION_TIMES = ['11:00', '13:00', '15:00']
+export const MIN_GROUPS = 4 // a session opens once this many people have applied (owner, 2026-11-30)
+export const MAX_GROUPS = 20 // seats per session (owner, 2026-11-30)
+// Times a program can run at, every 30 minutes inside café hours. Each program picks its own in the admin (운영 회차).
+export const TIME_OPTIONS = ['11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00'] as const
+// Seed: 11시 버터, 1시 피자, 3시 아이스크림 (owner, 2026-11-30)
 export const REQUIRE_GUARDIAN = true // (가정) turn off if older children may come alone
 export const SESSION_MINUTES = 30
 export const MILKSHOP_PHONE = '044-415-1977'
 // Café opening hours (owner, 2026-11-30)
 export const CAFE_HOURS = [
   { days: '화~일', time: '11:00 ~ 18:00' },
-  { days: '월요일', time: '쉽니다' },
+  { days: '월요일', time: '휴무' },
 ]
 // Booking window: open Tuesday to Sunday, closed Mondays. Holidays go in 휴무일 in the admin.
 export const SEASON = { from: '2026-12-01', to: '2027-02-28', skip: ['2027-01-01'] }
