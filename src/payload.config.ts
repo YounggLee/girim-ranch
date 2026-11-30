@@ -39,10 +39,12 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' · 기림목장 관리' },
-    components: { beforeDashboard: ['/components/OpsDashboard'] },
+    // The dashboard is OpsDashboard alone; the sidebar already lists every collection, so no collection cards below it.
+    dashboard: { widgets: [], defaultLayout: [] },
+    components: { beforeDashboard: ['/components/OpsDashboard'], beforeNavLinks: ['/components/NavHome'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
-  collections: [Reservations, Programs, Slots, ClosedDays, Media, Users],
+  collections: [Reservations, Slots, Programs, ClosedDays, Users, Media],
   globals: [SiteSettings],
   endpoints: [
     {

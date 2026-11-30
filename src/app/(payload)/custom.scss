@@ -1,0 +1,302 @@
+// Admin look from the draft at /drafts/admin.html: dark sidebar, a tinted dashboard with white cards.
+
+// ---- sidebar ----
+.nav {
+  --nav-fg: #cfd4dc;
+  background: #1b1f27;
+  color: var(--nav-fg);
+  border-right: 0;
+
+  .nav__link,
+  .nav-group__toggle,
+  .nav__controls a,
+  .nav__controls button {
+    color: var(--nav-fg);
+  }
+  .nav__link {
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 1px 0;
+    text-decoration: none;
+    &:hover {
+      background: #262c36;
+      color: #fff;
+    }
+  }
+  // the page being viewed: Payload renders an indicator inside the active link
+  .nav__link:has(.nav__link-indicator) {
+    background: #2c323d;
+    color: #fff;
+    font-weight: 500;
+  }
+  .nav__link-indicator {
+    display: none;
+  }
+  .nav-group__toggle {
+    color: #7d8594;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .nav-group__indicator svg path {
+    stroke: #7d8594;
+  }
+  .ops-nav-brand {
+    display: block;
+    margin: 0 12px 16px;
+    color: #fff;
+    font-size: 17px;
+  }
+  .ops-nav-home {
+    display: flex;
+    align-self: stretch;
+    margin-bottom: 8px;
+  }
+}
+
+// ---- dashboard ----
+.template-default:has(.ops) .template-default__wrap {
+  background: var(--theme-elevation-50);
+}
+// no widgets are configured, so Payload's "add a widget" hint would sit under the dashboard
+.dashboard:has(.ops) .modular-dashboard__empty {
+  display: none;
+}
+.dashboard .ops {
+  --ops-blue: #1d5bd8;
+  display: grid;
+  gap: 18px;
+  margin-bottom: calc(var(--base) * 2);
+  word-break: keep-all;
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .ops-sub {
+    margin: 4px 0 0;
+    color: var(--theme-elevation-600);
+  }
+  .ops-msg {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #e7f6ec;
+    color: #067647;
+  }
+  .ops-msg--failed {
+    background: #fee4e2;
+    color: #b42318;
+  }
+
+  .ops-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .ops-kpi,
+  .ops-card {
+    background: var(--theme-elevation-0);
+    border: 1px solid var(--theme-elevation-100);
+    border-radius: 12px;
+  }
+  .ops-kpi {
+    display: grid;
+    gap: 2px;
+    padding: 16px 18px;
+    color: inherit;
+    text-decoration: none;
+    span {
+      color: var(--theme-elevation-600);
+    }
+    b {
+      font-size: 28px;
+      line-height: 1.2;
+    }
+    &:hover {
+      border-color: var(--theme-elevation-250);
+    }
+  }
+  .ops-kpi--alert b {
+    color: #c4320a;
+  }
+
+  .ops-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .ops-card {
+    padding: 18px 20px;
+    min-width: 0;
+    h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 700;
+      small {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--theme-elevation-500);
+      }
+      a {
+        margin-left: auto;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ops-blue);
+        text-decoration: none;
+      }
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 10px 6px;
+    border-bottom: 1px solid var(--theme-elevation-100);
+    vertical-align: middle;
+  }
+  th {
+    color: var(--theme-elevation-600);
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .ops-nowrap {
+    white-space: nowrap;
+  }
+  .ops-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--theme-elevation-500);
+  }
+
+  // filled part = seats taken, dark line = the minimum that opens the session
+  .ops-meter {
+    position: relative;
+    display: inline-block;
+    width: 120px;
+    height: 8px;
+    margin-right: 8px;
+    vertical-align: middle;
+    border-radius: 4px;
+    background: var(--theme-elevation-100);
+    i {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: 4px;
+      background: var(--ops-blue);
+    }
+    em {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--theme-text);
+    }
+  }
+
+  .ops-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .ops-pill--gather {
+    background: #fff4e5;
+    color: #b54708;
+  }
+  .ops-pill--open {
+    background: #e7f6ec;
+    color: #067647;
+  }
+  .ops-pill--full,
+  .ops-pill--blocked {
+    background: var(--theme-elevation-100);
+    color: var(--theme-elevation-800);
+  }
+  .ops-pill--alert {
+    margin-left: 6px;
+    background: #fee4e2;
+    color: #b42318;
+  }
+
+  .ops-btn {
+    display: inline-block;
+    margin: 0 4px 0 0;
+    padding: 5px 10px;
+    border: 1px solid var(--theme-elevation-250);
+    border-radius: 8px;
+    background: var(--theme-elevation-0);
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ops-btn--pri {
+    border-color: var(--ops-blue);
+    background: var(--ops-blue);
+    color: #fff;
+  }
+
+  .ops-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--theme-elevation-100);
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    small {
+      display: block;
+      color: var(--theme-elevation-600);
+    }
+    form {
+      flex: none;
+    }
+  }
+  .ops-empty {
+    margin: 0;
+    color: var(--theme-elevation-600);
+  }
+
+  @media (max-width: 1100px) {
+    .ops-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .ops-kpis {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .ops-card {
+      overflow-x: auto;
+      h2 small {
+        display: none;
+      }
+    }
+    .ops-list li {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+}

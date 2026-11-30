@@ -8,8 +8,8 @@ const ownerOrSelf: Access = ({ req }) => (roleOf(req.user) === 'owner' ? true : 
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  labels: { singular: '계정', plural: '계정' },
-  admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'role'], group: '설정' },
+  labels: { singular: '계정', plural: '직원 계정' },
+  admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'role'], group: '운영 설정' },
   auth: true,
   access: { create: isOwner, delete: isOwner, read: ownerOrSelf, update: ownerOrSelf },
   fields: [

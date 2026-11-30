@@ -5,7 +5,7 @@ import { kstDay } from '../lib/time'
 export const ClosedDays: CollectionConfig = {
   slug: 'closedDays',
   labels: { singular: '휴무일', plural: '휴무일' },
-  admin: { useAsTitle: 'day', defaultColumns: ['day', 'reason'], group: '체험' },
+  admin: { useAsTitle: 'day', defaultColumns: ['day', 'reason'], group: '운영 설정' },
   defaultSort: '-day',
   fields: [
     { name: 'date', label: '날짜', type: 'date', required: true, admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' } } },

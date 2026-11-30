@@ -4,8 +4,8 @@ import { formatSlot, kstDay, kstInstant, TIME_RE } from '../lib/time'
 
 export const Slots: CollectionConfig = {
   slug: 'slots',
-  labels: { singular: '회차', plural: '회차' },
-  admin: { useAsTitle: 'label', defaultColumns: ['label', 'program', 'capacity', 'blocked', 'blockNote'], group: '체험' },
+  labels: { singular: '회차', plural: '회차 열기·닫기' },
+  admin: { useAsTitle: 'label', defaultColumns: ['label', 'program', 'capacity', 'blocked', 'blockNote'], group: '예약 관리' },
   defaultSort: 'startsAt',
   fields: [
     {

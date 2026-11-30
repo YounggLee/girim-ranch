@@ -2,8 +2,8 @@ import type { GlobalConfig } from 'payload'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'siteSettings',
-  label: '사이트 설정',
-  admin: { group: '설정' },
+  label: '공지·사이트 문구',
+  admin: { group: '운영 설정' },
   fields: [
     { name: 'noticeVisible', label: '공지 배너 보이기', type: 'checkbox', defaultValue: false },
     { name: 'noticeText', label: '공지 배너 문구', type: 'text' },

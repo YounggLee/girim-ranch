@@ -52,11 +52,11 @@ async function guardCapacity({ data, operation, originalDoc, req, slotId }: { da
 
 export const Reservations: CollectionConfig = {
   slug: 'reservations',
-  labels: { singular: '예약 신청', plural: '예약 신청' },
+  labels: { singular: '예약 신청', plural: '예약' },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['startsAt', 'name', 'phone', 'headcount', 'childAges', 'allergies', 'status', 'noShowHistory'],
-    group: '예약',
+    group: '예약 관리',
     listSearchableFields: ['name', 'phone'],
   },
   defaultSort: '-startsAt',
