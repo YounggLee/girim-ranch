@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 대시보드 시안 | 기림목장 밀크샵</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#1b1f27;font:400 15px/1.6 "Noto Sans KR",sans-serif;word-break:keep-all}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:#1b1f27;color:#cfd4dc;padding:24px 16px}aside b{color:#fff;font-size:17px;display:block;margin-bottom:24px}
+aside a{display:block;color:inherit;text-decoration:none;padding:9px 12px;border-radius:8px}aside a.on{background:#2c323d;color:#fff}aside small{display:block;margin:18px 12px 6px;color:#7d8594}
+main{padding:28px 32px}h1{font-size:24px;margin:0 0 4px}.sub{color:#667085;margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}.k{background:#fff;border-radius:12px;padding:16px 18px}.k p{margin:0;color:#667085}.k b{font-size:28px}.k.alert b{color:#c4320a}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.card{background:#fff;border-radius:12px;padding:18px 20px}.card h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between}.card h2 a{font-size:14px;color:#1d5bd8;text-decoration:none;font-weight:500}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid #eef0f3;vertical-align:middle}th{color:#667085;font-weight:500;font-size:13px}
+.meter{width:120px;height:8px;background:#eef0f3;border-radius:4px;position:relative;display:inline-block;vertical-align:middle;margin-right:8px}.meter i{position:absolute;inset:0 auto 0 0;background:#1d5bd8;border-radius:4px}.meter em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1b1f27}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:500}.p-g{background:#fff4e5;color:#b54708}.p-o{background:#e7f6ec;color:#067647}.p-f{background:#eef0f3;color:#344054}.p-r{background:#fee4e2;color:#b42318}
+.b{display:inline-block;border:1px solid #d0d5dd;background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;margin-right:4px}.b.pri{background:#1d5bd8;border-color:#1d5bd8;color:#fff}
+.list li{padding:10px 0;border-bottom:1px solid #eef0f3;list-style:none}.list{margin:0;padding:0}.list small{color:#667085;display:block}
+</style></head><body><div class="app">
+<aside><b>기림목장 밀크샵 관리</b>
+<a class="on" href="#">오늘과 이번 주</a><a href="#">예약</a><a href="#">회차 열기·닫기</a><a href="#">문의 (단체·모임)</a>
+<small>운영 설정</small><a href="#">체험 프로그램·가격</a><a href="#">카페 메뉴</a><a href="#">휴무일</a><a href="#">공지·사이트 문구</a><a href="#">직원 계정</a></aside>
+<main>
+<h1>오늘과 이번 주</h1><p class="sub">12월 30일 (수) · 전날 저녁 확정 문자를 보낼 회차 2개가 있어요</p>
+<div class="kpis"><div class="k"><p>확정 대기 신청</p><b>7</b></div><div class="k"><p>이번 주 열리는 회차</p><b>3</b></div><div class="k alert"><p>알레르기 표시된 신청</p><b>2</b></div><div class="k"><p>새 단체·모임 문의</p><b>1</b></div></div>
+<div class="grid">
+<div class="card"><h2>이번 주 회차 <a href="#">회차 열기 →</a></h2>
+<table><tr><th>회차</th><th>신청</th><th>상태</th><th></th></tr>
+<tr><td>버터 · 12/30 (수) 3시</td><td><span class="meter"><i style="width:37%"></i><em style="left:50%"></em></span>3/8명</td><td><span class="pill p-g">1명 더 필요</span></td><td><span class="b">명단</span><span class="b">다른 날 안내</span></td></tr>
+<tr><td>화덕피자 · 1/2 (토) 1시</td><td><span class="meter"><i style="width:75%"></i><em style="left:50%"></em></span>6/8팀</td><td><span class="pill p-o">열림</span></td><td><span class="b pri">확정 문자</span><span class="b">명단</span></td></tr>
+<tr><td>아이스크림 · 1/3 (일) 11시</td><td><span class="meter"><i style="width:100%"></i><em style="left:50%"></em></span>8/8명</td><td><span class="pill p-f">마감</span></td><td><span class="b pri">확정 문자</span><span class="b">명단</span></td></tr>
+</table></div>
+<div class="card"><h2>확정 대기 신청 <a href="#">전체 →</a></h2>
+<ul class="list">
+<li><b>김○○ · 2명</b> <span class="pill p-r">밀 알레르기</span><small>버터 12/30 3시 · 010-****-5678 · 6살, 8살</small><span class="b pri">확정</span><span class="b">거절</span></li>
+<li><b>박○○ · 1명</b><small>버터 12/30 3시 · 010-****-1234 · 7살</small><span class="b pri">확정</span><span class="b">거절</span></li>
+<li><b>햇살반 엄마들 · 5명</b> <span class="pill p-g">모임 회차 요청</span><small>1/13 (수) 11시 희망</small><span class="b pri">회차 열기</span><span class="b">연락함</span></li>
+</ul></div>
+</div>
+</main></div></body></html>
