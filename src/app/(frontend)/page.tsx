@@ -145,7 +145,7 @@ export default async function HomePage() {
                     {r.program && <span className="review2__tag">{r.program}</span>}
                     <span className="review2__title">{r.title}</span>
                     {r.quote && <q className="review2__quote">{r.quote}</q>}
-                    {r.author && <span className="review2__by">{r.author} · 네이버 블로그</span>}
+                    <span className="review2__by">{[r.author, r.source].filter(Boolean).join(' · ')}</span>
                   </span>
                 </a>
               </li>

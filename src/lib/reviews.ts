@@ -1,12 +1,31 @@
-// Naver blog posts about the milk shop and Dodori Park (research/10-blog-reviews.md in the hackathon folder).
-// Only the title, a sentence the search snippet showed, and the link: the photos and text belong to their writers.
-// No sentence with a price or time is quoted, since the posts carry outdated ones.
-export type Review = { title: string; quote?: string; url: string; image?: string; author?: string; program?: string }
+// The few experience reviews worth showing (research 2026-11-30). Quotes are copied exactly; photos are the
+// bloggers' own (faces blurred or not shown). Ask each writer before a real launch.
+export type Review = { title: string; quote?: string; url: string; image?: string; author?: string; program?: string; source?: string }
 export const REVIEWS: Review[] = [
-  { title: '기림목장 밀크샵 화덕피자 만들기', quote: '아이들이 직접 피자를 만드는 체험이라 시작부터 집중도 최고', url: 'https://blog.naver.com/minnie115/224273192080' },
-  { title: '도도리파크 실내놀이터 야외놀이터 아이스크림 체험까지!', quote: '실내놀이, 야외놀이, 체험활동까지 한 곳에서 즐길 수 있어서', url: 'https://blog.naver.com/ggulbbang2226/224305639549' },
-  { title: '세종 조치원 무료 실내놀이터 키즈카페 도도리파크 기림목장', quote: '신나게 놀다가 중간에 피자도 먹었는데 아이들이 정말 맛있게 잘 먹더라구요', url: 'https://blog.naver.com/nemo11-/224079869787' },
-  { title: '세종 육아맘 추천! 도도리파크 & 기림목장 카페 솔직 후기', quote: '아이와 함께 반나절 나들이하기 딱 좋은 곳이었다', url: 'https://blog.naver.com/lithium-battery/224078410444' },
-  { title: '세종 나들이 당일치기 도도리파크 기림목장밀크샵 한글놀이터', url: 'https://blog.naver.com/everydaywithyoony/224248973041' },
-  { title: '세종 조치원 실내 아이랑 놀기 좋은 도도리파크!', url: 'https://blog.naver.com/shimmyagit/224325586903' },
+  {
+    title: '기림목장 밀크샵 화덕피자 만들기',
+    quote: '중간에 치즈가 어떻게 만들어지는지도 아이 눈높이에 맞춰 설명해주시는데, 단순 체험이 아니라 배우는 시간까지 있어서 더 좋았던 부분',
+    url: 'https://blog.naver.com/minnie115/224273192080',
+    image: '/assets/img/reviews/minnie115-224273192080.jpg',
+    author: '소소y',
+    program: '화덕피자 만들기',
+    source: '네이버 블로그',
+  },
+  {
+    title: '세종 나들이 당일치기, 도도리파크 기림목장밀크샵',
+    quote: '사장님의 친절한 설명과 안내에 따라 편하게 체험할 수 있었어요',
+    url: 'https://blog.naver.com/everydaywithyoony/224248973041',
+    image: '/assets/img/reviews/everydaywithyoony-224248973041.jpg',
+    author: 'jiny',
+    program: '화덕피자 만들기',
+    source: '네이버 블로그',
+  },
+  {
+    title: '철판 아이스크림 만들기',
+    quote: '도도리파크 놀러왔다가 체험있대서 철판 아이스크림 만들었어요. 우유가 신선해서 넘 맛있어요.',
+    url: 'https://m.place.naver.com/attraction/2087876332/review/visitor',
+    image: '/assets/img/ill-icecream.jpg',
+    program: '아이스크림 만들기',
+    source: '네이버 플레이스 방문자 리뷰',
+  },
 ]
