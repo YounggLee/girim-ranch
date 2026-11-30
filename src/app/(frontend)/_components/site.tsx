@@ -22,6 +22,9 @@ export function Header() {
         <a className="btn" href="/reserve">
           체험 예약하기
         </a>
+        <a className="top__admin" href="/admin">
+          관리 화면
+        </a>
       </div>
     </header>
   )

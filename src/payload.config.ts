@@ -41,7 +41,7 @@ export default buildConfig({
     meta: { titleSuffix: ' · 기림목장 관리' },
     // The dashboard is OpsDashboard alone; the sidebar already lists every collection, so no collection cards below it.
     dashboard: { widgets: [], defaultLayout: [] },
-    components: { beforeDashboard: ['/components/OpsDashboard'], beforeNavLinks: ['/components/NavHome'], beforeLogin: ['/components/DemoLogin'] },
+    components: { beforeDashboard: ['/components/OpsDashboard'], beforeNavLinks: ['/components/NavHome'], beforeLogin: ['/components/DemoLogin'], actions: ['/components/LogoutButton'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
   collections: [Reservations, Slots, Programs, ClosedDays, Users, Media],
