@@ -2,7 +2,7 @@
 import Script from 'next/script'
 import { useRouter } from 'next/navigation'
 import { useActionState, useEffect, useRef, useState } from 'react'
-import { inquire, reserve, type InquiryState, type ReserveState } from './actions'
+import { reserve, type ReserveState } from './actions'
 
 type Allergy = { value: string; label: string }
 
@@ -21,7 +21,7 @@ const TurnstileBox = ({ siteKey, boxRef }: { siteKey?: string; boxRef: React.Ref
   siteKey ? <div ref={boxRef} className="cf-turnstile field--full" data-sitekey={siteKey} data-language="ko" /> : null
 
 export type ApplyProps = {
-  selected?: { id: number; programId: number; text: string; held: number; min: number }
+  selected?: { id: number; programId: number; text: string; held: number; min: number; price?: string }
   allergies: readonly Allergy[]
   milkBlock: string
   maxGroups: number
@@ -56,8 +56,8 @@ export function ApplyForm(props: ApplyProps) {
     const more = Math.max(0, (slot?.min ?? 0) - (state.held ?? 0))
     return (
       <div className="notice-ok" role="status">
-        <h3 className="t-card">신청이 접수됐어요. 전날 저녁에 열리는지 문자로 알려 드려요.</h3>
-        <p>전날 저녁까지 인원이 모이지 않으면 다음 모집 회차로 옮겨 드릴지 문자로 여쭤봅니다. 결제는 체험 당일 별관에서 합니다.</p>
+        <h3 className="t-card">예약이 확정됐어요.</h3>
+        <p>{slot?.text}. 체험 시간 10분 전까지 별관으로 와 주세요. 결제는 체험 당일 현장에서 합니다.</p>
         {state.cancelPath && (
           <p>
             오실 수 없게 되면 <a className="link" href={state.cancelPath}>이 신청 취소 페이지</a>에서 취소해 주세요. 주소를 저장해 두시면 편해요.
@@ -65,8 +65,8 @@ export function ApplyForm(props: ApplyProps) {
         )}
         {slot && (
           <>
-            <p className="t-card">{more ? `${more}명만 더 모이면 열려요. 친구에게 알려 주세요.` : '이 회차는 열려요. 같이 갈 친구에게도 알려 주세요.'}</p>
-            <ShareButton text={`기림목장 밀크샵 ${slot.text}, ${more ? `${more}명만 더 모이면 열려요` : '열려요'}`} slotId={slot.id} programId={slot.programId} />
+            <p>같이 갈 친구에게도 알려 주세요.{more ? ` 최소 인원까지 ${more}명 남았어요.` : ''}</p>
+            <ShareButton text={`기림목장 밀크샵 ${slot.text} 체험 같이 가요`} slotId={slot.id} programId={slot.programId} />
           </>
         )}
       </div>
@@ -89,10 +89,10 @@ export function ApplyForm(props: ApplyProps) {
           <>
             <span className="picked__label">고른 회차</span>
             <b>{selected.text}</b>
-            <span>{selected.held >= selected.min ? '열리는 회차예요' : `지금 ${selected.held}명 · ${selected.min - selected.held}명 더 모이면 열려요`}</span>
+            <span>{`${selected.price ? `${selected.price} · ` : ''}지금 ${selected.held}명 예약 · 최소 ${selected.min}명`}</span>
           </>
         ) : (
-          <span>위 표에서 날짜와 시간을 눌러 회차를 골라 주세요.</span>
+          <span>표에서 날짜와 시간을 눌러 회차를 골라 주세요.</span>
         )}
         <Err id="slot-err" msg={e.slotId} />
       </div>
@@ -174,7 +174,7 @@ export function ApplyForm(props: ApplyProps) {
         <TurnstileBox siteKey={turnstileKey} boxRef={widget} />
         <div className="btn-row">
           <button className="btn btn--primary" type="submit" disabled={pending || milk} aria-busy={pending || undefined}>
-            예약 신청하기
+            예약하기
           </button>
         </div>
         <p className="form__status" role="status">
@@ -206,73 +206,5 @@ function ShareButton({ text, slotId, programId }: { text: string; slotId: number
       </button>
       <span role="status">{done}</span>
     </p>
-  )
-}
-
-export function InquiryForm({ turnstileKey, kind, times = [], minPeople }: { turnstileKey?: string; kind: 'org' | 'party'; times?: string[]; minPeople?: number }) {
-  const party = kind === 'party'
-  const id = (k: string) => `${kind}-${k}`
-  const widget = useRef<HTMLDivElement>(null)
-  const [state, action, pending] = useActionState<InquiryState, FormData>(inquire, { ok: false, errors: {} })
-  const v = state.values ?? {}
-  const e = state.errors
-  useEffect(() => {
-    if (!state.ok && Object.keys(state.errors).length) resetTurnstile(widget.current)
-  }, [state])
-  if (state.ok)
-    return (
-      <div className="notice-ok" role="status">
-        <p className="t-card">{party ? '회차 요청을 받았습니다. 밀크샵에서 열 수 있는지 확인해 문자로 알려 드립니다.' : '문의를 받았습니다. 밀크샵에서 담당자 연락처로 연락드립니다.'}</p>
-      </div>
-    )
-  return (
-    <form action={action} noValidate>
-      <input type="hidden" name="kind" value={kind} />
-      <div className="form">
-        <div className="field">
-          <label htmlFor={id('org')}>{party ? '모임 이름 또는 대표자 이름' : '기관명'}</label>
-          <input id={id('org')} name="orgName" type="text" autoComplete={party ? 'name' : 'organization'} defaultValue={v.orgName} aria-describedby={id('org-err')} aria-invalid={e.orgName ? true : undefined} />
-          <Err id={id('org-err')} msg={e.orgName} />
-        </div>
-        <div className="field">
-          <label htmlFor={id('contact')}>{party ? '휴대폰' : '담당자 연락처'}</label>
-          <input id={id('contact')} name="contact" type="tel" autoComplete="tel" inputMode="tel" defaultValue={v.contact} aria-describedby={id('contact-err')} aria-invalid={e.contact ? true : undefined} />
-          <Err id={id('contact-err')} msg={e.contact} />
-        </div>
-        <div className="field">
-          <label htmlFor={id('headcount')}>{party ? `인원 (${minPeople}명 이상)` : '인원'}</label>
-          <input id={id('headcount')} name="headcount" type="number" min={party ? minPeople : 1} inputMode="numeric" defaultValue={v.headcount} aria-describedby={id('headcount-err')} aria-invalid={e.headcount ? true : undefined} />
-          <Err id={id('headcount-err')} msg={e.headcount} />
-        </div>
-        <div className="field">
-          <label htmlFor={id('date')}>희망 날짜</label>
-          <input id={id('date')} name="preferredDate" type="text" placeholder={party ? '예: 1월 13일 수요일' : '예: 1월 셋째 주 수요일 오전'} defaultValue={v.preferredDate} aria-describedby={id('date-err')} aria-invalid={e.preferredDate ? true : undefined} />
-          <Err id={id('date-err')} msg={e.preferredDate} />
-        </div>
-        {party && (
-          <div className="field">
-            <label htmlFor={id('time')}>희망 회차</label>
-            <select id={id('time')} name="preferredTime" defaultValue={v.preferredTime ?? ''} aria-describedby={id('time-err')} aria-invalid={e.preferredTime ? true : undefined}>
-              <option value="">고르기</option>
-              {times.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            <Err id={id('time-err')} msg={e.preferredTime} />
-          </div>
-        )}
-        <TurnstileBox siteKey={turnstileKey} boxRef={widget} />
-        <div className="btn-row">
-          <button className="btn btn--secondary" type="submit" disabled={pending}>
-            {party ? '우리 모임 회차 요청하기' : '단체 문의 보내기'}
-          </button>
-        </div>
-        <p className="form__status" role="status">
-          {pending ? '보내는 중' : e.form ?? (Object.keys(e).length ? `고칠 칸이 ${Object.keys(e).length}개 있습니다.` : '')}
-        </p>
-      </div>
-    </form>
   )
 }

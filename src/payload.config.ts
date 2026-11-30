@@ -9,7 +9,6 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { ClosedDays } from './collections/ClosedDays'
-import { Inquiries } from './collections/Inquiries'
 import { Media } from './collections/Media'
 import { Programs } from './collections/Programs'
 import { Reservations } from './collections/Reservations'
@@ -43,7 +42,7 @@ export default buildConfig({
     components: { beforeDashboard: ['/components/OpsDashboard'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
-  collections: [Reservations, Inquiries, Programs, Slots, ClosedDays, Media, Users],
+  collections: [Reservations, Programs, Slots, ClosedDays, Media, Users],
   globals: [SiteSettings],
   endpoints: [
     {

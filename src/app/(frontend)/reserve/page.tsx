@@ -1,10 +1,9 @@
 import React from 'react'
-import { ALLERGIES, MAX_GROUPS, MILK_BLOCK, MIN_GROUPS, MILKSHOP_PHONE, REQUIRE_GUARDIAN, RETENTION, SESSION_TIMES } from '@/lib/booking'
+import { ALLERGIES, MAX_GROUPS, MILK_BLOCK, MIN_GROUPS, MILKSHOP_PHONE, REQUIRE_GUARDIAN, RETENTION } from '@/lib/booking'
 import { bookingBoard } from '@/lib/reservations'
 import { payloadClient, photoOf, telLink } from '@/lib/public'
 import { getSettings, won } from '@/lib/site'
 import { Header, SiteFooter } from '../_components/site'
-import { InquiryForm } from './ApplyForm'
 import { ReserveBoard } from './ReserveBoard'
 
 export const dynamic = 'force-dynamic'
@@ -25,8 +24,9 @@ export default async function ReservePage({ searchParams }: { searchParams: Prom
     note: p.note,
     img: photoOf(p)?.url ?? p.illustration,
     min: p.minPeople ?? MIN_GROUPS,
+    times: [...(p.sessionTimes ?? [])].sort(),
   }))
-  const cells = Object.fromEntries(board.map(({ program, cells }) => [program.id, cells]))
+  const cells = board.flatMap((b) => b.cells)
 
   return (
     <>
@@ -36,13 +36,12 @@ export default async function ReservePage({ searchParams }: { searchParams: Prom
           <p className="kicker">체험 예약</p>
           <h1>회차별 예약 현황</h1>
           <p className="lead">
-            체험을 고르고, 표에서 비어 있는 회차를 눌러 신청하세요. 회차마다 지금 몇 명이 신청했는지 보입니다. 정해진 인원이 모이면 그 회차가 열리고, 밀크샵에서 전날 저녁 문자로 알려 드려요. 결제는 현장에서 합니다.
+            표에서 날짜와 시간을 눌러 바로 예약하세요. 회차마다 지금 몇 명이 예약했는지 보입니다. 회차당 최대 {MAX_GROUPS}명, 최소 {MIN_GROUPS}명이고 결제는 현장에서 합니다.
           </p>
           {programs.length ? (
             <ReserveBoard
               programs={programs}
               cells={cells}
-              times={SESSION_TIMES}
               preselect={{ program: Number(q.p) || undefined, slot: Number(q.s) || undefined }}
               form={{ allergies: ALLERGIES, milkBlock: MILK_BLOCK, maxGroups: MAX_GROUPS, requireGuardian: REQUIRE_GUARDIAN, retention: RETENTION, turnstileKey }}
             />
@@ -51,18 +50,16 @@ export default async function ReservePage({ searchParams }: { searchParams: Prom
           )}
         </section>
 
-        <section className="wrap section split2">
-          <div className="tile">
-            <p className="tile__label">우리 모임으로 열기</p>
-            <h2>{MIN_GROUPS}명 이상이면 원하는 회차로</h2>
-            <p>함께 오는 인원이 {MIN_GROUPS}명 이상이면 원하는 날짜와 회차에 열어 드립니다.</p>
-            <InquiryForm kind="party" times={SESSION_TIMES} minPeople={MIN_GROUPS} turnstileKey={turnstileKey} />
-          </div>
-          <div className="tile">
-            <p className="tile__label">기관·단체 문의</p>
-            <h2>유치원·어린이집·돌봄교실</h2>
-            <p>단체 체험은 따로 일정을 잡습니다. 네 가지만 남겨 주시면 밀크샵에서 연락드립니다.</p>
-            <InquiryForm kind="org" turnstileKey={turnstileKey} />
+        <section className="wrap section">
+          <div className="tile group-call">
+            <div>
+              <p className="tile__label">단체 예약</p>
+              <h2>유치원·어린이집·모임 단체는 전화로 받아요</h2>
+              <p>인원과 원하는 날짜를 말씀해 주시면 회차를 맞춰 드립니다. 화~일 11:00~18:00, 월요일 휴무.</p>
+            </div>
+            <a className="btn" href={telLink(phone)}>
+              {phone} 전화하기
+            </a>
           </div>
         </section>
       </main>

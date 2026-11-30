@@ -15,7 +15,7 @@ export const STATUSES = [
 
 const NEXT: Record<string, string[]> = {
   requested: ['confirmed', 'rejected', 'cancelled'],
-  confirmed: ['cancelled', 'noShow'],
+  confirmed: ['rejected', 'cancelled', 'noShow'], // online bookings start confirmed, so staff can still turn one down
   rejected: [],
   cancelled: [],
   noShow: [],

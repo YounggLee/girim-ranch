@@ -1,5 +1,6 @@
 import React from 'react'
-import { CAFE_HOURS, MILKSHOP_PHONE, SESSION_TIMES } from '@/lib/booking'
+import { CAFE_HOURS, MILKSHOP_PHONE } from '@/lib/booking'
+import { MILK } from '@/lib/milk'
 import { lines, mapLink, payloadClient, photoOf, telLink, visiblePrograms } from '@/lib/public'
 import { REVIEWS } from '@/lib/reviews'
 import { getSettings, won } from '@/lib/site'
@@ -10,7 +11,9 @@ export const dynamic = 'force-dynamic'
 /* Draft A (홀스타인): milk white, black cow spots, soft pink. 기림목장 밀크샵 is a dairy café in 도도리파크 that runs
    booked experiences, so the café and the experiences share the first screens and every path leads to /reserve. */
 
-const hours = SESSION_TIMES.map((t) => `${Number(t.slice(0, 2)) > 12 ? Number(t.slice(0, 2)) - 12 : Number(t.slice(0, 2))}시`).join(' · ')
+const hour = (t: string) => `${Number(t.slice(0, 2)) > 12 ? Number(t.slice(0, 2)) - 12 : Number(t.slice(0, 2))}시${t.endsWith(':30') ? ' 반' : ''}`
+const when = (times?: string[] | null) => (times?.length ? `화~일 ${[...times].sort().map(hour).join(' · ')}` : null)
+const MORE_REVIEWS = 'https://search.naver.com/search.naver?ssc=tab.blog.all&query=' + encodeURIComponent('기림목장 밀크샵 체험')
 
 export default async function HomePage() {
   const payload = await payloadClient()
@@ -61,25 +64,11 @@ export default async function HomePage() {
         <section className="wrap split">
           <article className="tile" id="cafe">
             <p className="tile__label">카페</p>
-            <h2>목장 우유로 만든 메뉴</h2>
-            <ul className="menu">
-              <li>
-                <b>우유 아이스크림</b>
-                <span>매장에서</span>
-              </li>
-              <li>
-                <b>목장 우유·요거트</b>
-                <span>병 우유, 유제품 판매</span>
-              </li>
-              <li>
-                <b>계절 빙수</b>
-                <span>철마다 바뀌어요</span>
-              </li>
-              <li>
-                <b>젖소 굿즈</b>
-                <span>보냉백, 인형, 머그</span>
-              </li>
-            </ul>
+            <h2>{MILK.tileTitle}</h2>
+            <p>{MILK.tileText}</p>
+            <a className="link" href="#milk">
+              기림목장 우유 이야기 →
+            </a>
             <p className="note">본관 무료 실내 놀이터 앞과 별관, 카페 두 곳에서 운영합니다.</p>
           </article>
           <article className="tile tile--on">
@@ -90,21 +79,21 @@ export default async function HomePage() {
                 <li key={p.id}>
                   <b>{p.name}</b>
                   <span>
+                    {when(p.sessionTimes) && <small>{when(p.sessionTimes)} · </small>}
                     <small>{p.priceUnit}</small> {won(p.price)}
                   </span>
                 </li>
               ))}
             </ul>
-            <p className="note">{settings.weekendInfo || `회차 ${hours}, 별관에서 직원이 진행해요.`} 결제는 현장에서.</p>
+            <p className="note">{settings.weekendInfo || '체험은 화~일 별관에서 직원이 진행해요.'} 결제는 현장에서.</p>
             <a className="btn" href="/reserve">
-              예약 현황 보기
+              체험 예약하기
             </a>
           </article>
         </section>
 
         <section className="wrap section" id="programs">
           <h2>체험 프로그램</h2>
-          <p className="lead">가격은 표시한 단위 기준입니다. 회차를 골라 예약하고, 정해진 인원이 모이면 열려요.</p>
           <div className="programs">
             {programs.map((p) => {
               const img = photoOf(p)?.url ?? p.illustration
@@ -116,8 +105,8 @@ export default async function HomePage() {
                     <span className="program__price">
                       <small>{p.priceUnit}</small> {won(p.price)}
                     </span>
-                    {(p.durationMinutes || p.note) && <span className="program__note">{[p.durationMinutes ? `${p.durationMinutes}분` : null, p.note].filter(Boolean).join(' · ')}</span>}
-                    <span className="link">회차 보기 →</span>
+                    <span className="program__note">{[when(p.sessionTimes), p.durationMinutes ? `${p.durationMinutes}분` : null, p.note].filter(Boolean).join(' · ')}</span>
+                    <span className="link">예약하기 →</span>
                   </span>
                 </a>
               )
@@ -126,49 +115,45 @@ export default async function HomePage() {
           <div className="warn">우유 알레르기가 있는 아이는 참여할 수 없습니다. 재료를 만지거나 냄새를 맡는 것만으로도 증상이 생길 수 있습니다.</div>
         </section>
 
-        <section className="wrap section" id="book">
-          <h2>예약은 이렇게</h2>
-          <ol className="steps">
-            <li>
-              <em>1</em>
-              <b>체험 고르기</b>
-              <span>버터·아이스크림·피자</span>
-            </li>
-            <li>
-              <em>2</em>
-              <b>표에서 회차 고르기</b>
-              <span>{hours}, 회차마다 신청 인원이 보여요</span>
-            </li>
-            <li>
-              <em>3</em>
-              <b>인원과 연락처</b>
-              <span>알레르기도 함께 확인해요</span>
-            </li>
-            <li>
-              <em>4</em>
-              <b>문자로 확정</b>
-              <span>인원이 모이면 전날 저녁 밀크샵에서 연락드려요</span>
-            </li>
-          </ol>
-          <a className="btn" href="/reserve">
-            예약 현황 보기
-          </a>
+        <section className="wrap section" id="milk">
+          <div className="milk">
+            <div>
+              <p className="kicker">{MILK.kicker}</p>
+              <h2>{MILK.title}</h2>
+              <p className="lead">{MILK.lead}</p>
+              <ul className="milk__facts">
+                {MILK.facts.map((f) => (
+                  <li key={f.title}>
+                    <b>{f.title}</b>
+                    {f.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <img src={MILK.image} width={900} height={900} alt="" loading="lazy" />
+          </div>
         </section>
 
         <section className="wrap section" id="reviews">
-          <h2>다녀온 분들의 이야기</h2>
-          <p className="lead">밀크샵과 도도리파크를 다녀온 분들이 네이버 블로그에 남긴 글입니다. 가격과 시간은 이 페이지가 기준입니다.</p>
-          <ul className="reviews">
+          <h2>체험 프로그램 후기</h2>
+          <ul className="reviews2">
             {REVIEWS.map((r) => (
               <li key={r.url}>
-                <a className="review" href={r.url} target="_blank" rel="noopener noreferrer">
-                  <span className="review__title">{r.title}</span>
-                  {r.quote && <q className="review__quote">{r.quote}</q>}
-                  <span className="link">블로그에서 보기 →</span>
+                <a className="review2" href={r.url} target="_blank" rel="noopener noreferrer">
+                  {r.image && <img src={r.image} width={1000} height={750} alt="" loading="lazy" />}
+                  <span className="review2__body">
+                    {r.program && <span className="review2__tag">{r.program}</span>}
+                    <span className="review2__title">{r.title}</span>
+                    {r.quote && <q className="review2__quote">{r.quote}</q>}
+                    {r.author && <span className="review2__by">{r.author} · 네이버 블로그</span>}
+                  </span>
                 </a>
               </li>
             ))}
           </ul>
+          <a className="btn btn--ghost" href={MORE_REVIEWS} target="_blank" rel="noopener noreferrer">
+            후기 더보기
+          </a>
         </section>
 
         <section className="wrap section" id="visit">

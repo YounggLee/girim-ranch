@@ -5,7 +5,6 @@ import config from '@/payload.config'
 import {
   bookingBoard,
   cancelByToken,
-  createInquiry,
   findCancelPath,
   createReservation,
   heldSeats,
@@ -44,6 +43,10 @@ const person = (slotId: number, over: Partial<ReservationInput> = {}): Reservati
   ...over,
 })
 
+// A booking entered by staff that is still waiting, so the confirm and reject mails can be tested.
+const requested = async (slotId: number, email: string) =>
+  (await payload.create({ collection: 'reservations', data: { slot: slotId, name: '김기림', phone: '01012345678', headcount: 1, childAges: '6살', allergies: ['none'], email, status: 'requested' } })).id
+
 const errorsOf = async (p: Promise<unknown>) => {
   try {
     await p
@@ -67,7 +70,7 @@ afterEach(() => {
 })
 
 beforeEach(async () => {
-  await (payload.db as any).drizzle.execute(sql`TRUNCATE reservations, inquiries, slots, closed_days, programs, users RESTART IDENTITY CASCADE`)
+  await (payload.db as any).drizzle.execute(sql`TRUNCATE reservations, slots, closed_days, programs, users RESTART IDENTITY CASCADE`)
   await payload.updateGlobal({ slug: 'siteSettings', data: { ownerEmail: 'owner@test.example' } })
 })
 
@@ -187,7 +190,7 @@ describe('취소 토큰', () => {
   it('관리 화면은 명세에 없는 상태 변경을 막는다', async () => {
     const p = await program()
     const s = await slot(p.id)
-    const id = await createReservation(payload, person(s.id))
+    const id = await requested(s.id, 'a@test.example')
     await expect(payload.update({ collection: 'reservations', id, data: { status: 'noShow' } })).rejects.toThrow()
   })
 })
@@ -196,8 +199,9 @@ describe('리마인드', () => {
   async function confirmedFor(day: string, status: 'confirmed' | 'requested' = 'confirmed') {
     const p = await program()
     const s = await slot(p.id, day)
+    if (status === 'requested') return requested(s.id, 'guest@test.example')
     const id = await createReservation(payload, person(s.id))
-    await payload.update({ collection: 'reservations', id, data: { email: 'guest@test.example', ...(status === 'confirmed' ? { status } : {}) } })
+    await payload.update({ collection: 'reservations', id, data: { email: 'guest@test.example' } })
     return id
   }
 
@@ -249,10 +253,8 @@ describe('메일', () => {
   it('확정 메일에는 취소 링크가, 거절 메일에는 다른 시간 안내가 들어간다', async () => {
     const p = await program()
     const s = await slot(p.id)
-    const a = await createReservation(payload, person(s.id))
-    const b = await createReservation(payload, person(s.id))
-    await payload.update({ collection: 'reservations', id: a, data: { email: 'a@test.example' } })
-    await payload.update({ collection: 'reservations', id: b, data: { email: 'b@test.example' } })
+    const a = await requested(s.id, 'a@test.example')
+    const b = await requested(s.id, 'b@test.example')
     const m = mails()
     const confirmed = await payload.update({ collection: 'reservations', id: a, data: { status: 'confirmed' } })
     await payload.update({ collection: 'reservations', id: b, data: { status: 'rejected' } })
@@ -277,21 +279,13 @@ describe('메일', () => {
     expect(m.to('b@test.example')).toHaveLength(0)
   })
 
-  it('신청과 단체 문의가 오면 사장님에게 알림이 가고, 이메일이 없는 신청자에게는 보내지 않는다', async () => {
+  it('신청이 오면 사장님에게 알림이 가고, 이메일이 없는 신청자에게는 보내지 않는다', async () => {
     const p = await program()
     const s = await slot(p.id)
     const m = mails()
     await createReservation(payload, person(s.id, { allergies: ['wheat'] }))
     expect(m.to('owner@test.example')[0].text).toContain('알레르기: 밀')
     expect(m.spy).toHaveBeenCalledTimes(1)
-    expect(await createInquiry(payload, { kind: 'org', orgName: '해님유치원', contact: '044-123-4567', headcount: 20, preferredDate: '1월 셋째 주' })).toEqual({ ok: true })
-    expect(m.to('owner@test.example')[1].subject).toContain('해님유치원')
-    expect((await createInquiry(payload, { kind: 'org', orgName: '', contact: 'x', headcount: 0, preferredDate: '' })).ok).toBe(false)
-    // 우리 모임으로 열기: at least MIN people and one of the fixed session times
-    const party = { kind: 'party' as const, orgName: '햇살반 엄마들', contact: '010-2222-3333', preferredDate: '1월 13일' }
-    expect((await createInquiry(payload, { ...party, headcount: 2, preferredTime: '15:00' })).ok).toBe(false)
-    expect((await createInquiry(payload, { ...party, headcount: 5, preferredTime: '16:00' })).ok).toBe(false)
-    expect(await createInquiry(payload, { ...party, headcount: 5, preferredTime: '11:00' })).toEqual({ ok: true })
   })
 })
 
@@ -356,7 +350,7 @@ describe('관리 화면 보호', () => {
   it('고객 취소와 사장님 확정이 동시에 와도 취소가 확정으로 덮이지 않는다', async () => {
     const p = await program()
     const s = await slot(p.id)
-    const id = await createReservation(payload, person(s.id))
+    const id = await requested(s.id, 'a@test.example')
     const token = (await payload.findByID({ collection: 'reservations', id })).cancelToken!
     await Promise.allSettled([cancelByToken(payload, token), payload.update({ collection: 'reservations', id, data: { status: 'confirmed' } })])
     expect((await payload.findByID({ collection: 'reservations', id })).status).toBe('cancelled')
@@ -427,5 +421,37 @@ describe('관리 화면의 정원과 예약 표', () => {
     const path = await findCancelPath(payload, id)
     expect(path).toMatch(/^\/cancel\/[a-f0-9]{64}$/)
     expect(await cancelByToken(payload, path!.split('/').pop()!)).toEqual({ ok: true })
+  })
+
+  it('온라인 예약은 바로 확정된다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const id = await createReservation(payload, person(s.id))
+    expect((await payload.findByID({ collection: 'reservations', id })).status).toBe('confirmed')
+  })
+
+  it('온라인 예약을 막은 회차는 표에 마감으로 보이고 신청을 받지 않는다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    await payload.update({ collection: 'slots', id: s.id, data: { blocked: true, blockNote: '해님유치원 단체' } })
+    const [board] = await bookingBoard(payload)
+    expect(board.cells[0].blocked).toBe(true)
+    expect((await errorsOf(createReservation(payload, person(s.id)))).slotId).toMatch(/마감/)
+  })
+
+  it('체험의 운영 회차를 바꾸면 새 시각의 회차가 생기고, 뺀 시각은 표에서 사라진다', async () => {
+    const p = await program({ sessionTimes: ['11:00'] })
+    const day = addDays(today(), 3)
+    const eleven = await slot(p.id, day, '11:00')
+    await payload.update({ collection: 'programs', id: p.id, data: { sessionTimes: ['13:00'] } })
+    const { docs } = await payload.find({ collection: 'slots', where: { program: { equals: p.id }, day: { equals: day } }, depth: 0 })
+    expect(docs.map((d) => d.startTime)).toEqual(['13:00'])
+    const [board] = await bookingBoard(payload)
+    expect(board.cells.every((c) => c.time === '13:00')).toBe(true)
+    // a time with live bookings cannot be taken away
+    const thirteen = docs[0]
+    await createReservation(payload, person(thirteen.id))
+    await expect(payload.update({ collection: 'programs', id: p.id, data: { sessionTimes: ['15:00'] } })).rejects.toThrow(/뺄 수 없습니다/)
+    expect(eleven.id).toBeTruthy()
   })
 })

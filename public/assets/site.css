@@ -55,7 +55,31 @@ h3{margin:0}
 .visit{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}.visit__address{font:400 26px/1.4 "Gowun Dodum";margin:0 0 6px}.visit .btn{margin-top:14px}
 .visit .menu b{min-width:3em}.visit .menu span{text-align:left;flex:1}
 
-/* reserve: tabs, timetable, legend */
+/* reserve: lineup, timetable, legend, modal */
+.lineup{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 24px}
+.lineup li{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center;padding:12px;border:2px solid var(--line);border-radius:20px;background:#fff}
+.lineup li.is-focus{border-color:var(--ink);background:var(--pink2)}
+.lineup img{width:72px;height:54px;object-fit:cover;border-radius:12px}.lineup b{display:block}
+.lineup__when{display:block;font-weight:700;color:var(--ink);font-size:15px}.lineup__price{display:block;color:var(--muted);font-size:14px}
+.timetable thead th small{display:block;font-size:13px;color:var(--ink);font-weight:700}.timetable thead th.is-focus{background:var(--pink2);border-radius:12px}
+.timetable td .cell+.cell{margin-top:6px}.cell__prog{display:block;font-size:12px;font-weight:700}
+.modal{border:0;padding:0;border-radius:26px;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg,#fff);color:inherit;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.modal::backdrop{background:rgba(20,20,20,.55)}
+.modal__body{padding:24px 28px 28px}.modal__head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.modal__head h2{font-size:24px;margin:0}.modal__close{border:0;background:var(--pink2);width:40px;height:40px;border-radius:50%;font-size:24px;line-height:1;cursor:pointer;color:inherit}
+.modal .picked{margin-top:16px}
+.group-call{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}.group-call h2{margin:4px 0 8px}
+/* milk + reviews */
+.milk{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center}
+.milk__facts{list-style:none;padding:0;display:grid;gap:12px;margin:20px 0 0}
+.milk__facts li{padding:14px 18px;border-radius:18px;background:#fff;border:2px solid var(--line)}.milk__facts b{display:block;font-size:17px}
+.milk img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:26px}
+.reviews2{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin:24px 0}
+.review2{display:block;color:inherit;text-decoration:none;border:2px solid var(--ink);border-radius:26px;overflow:hidden;background:#fff;transition:transform .2s}
+.review2:hover{transform:translateY(-2px)}.review2 img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.review2__body{display:grid;gap:8px;padding:18px 22px 22px}.review2__tag{font-size:13px;font-weight:700;color:var(--muted)}
+.review2__title{font-weight:700;font-size:19px}.review2__quote{font-size:16px;line-height:1.6}.review2__by{font-size:14px;color:var(--muted)}
+@media (max-width:760px){.lineup,.reviews2,.milk{grid-template-columns:1fr}.modal__body{padding:18px}}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 24px}
 .tab{display:grid;grid-template-columns:72px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:12px;border:2px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font:inherit;color:inherit}
 .tab img{grid-row:1/3;width:72px;height:54px;object-fit:cover;border-radius:12px}.tab__name{font-weight:700}.tab__price{color:var(--muted);font-size:15px}.tab__price small{font-size:13px}

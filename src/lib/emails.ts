@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import type { Inquiry, Program, Reservation, Slot } from '../payload-types'
+import type { Program, Reservation, Slot } from '../payload-types'
 import { ALLERGIES } from './booking'
 import { formatSlot } from './time'
 import { cancelUrl, getSettings, siteUrl } from './site'
@@ -31,25 +31,11 @@ export async function loadFull(payload: Payload, id: number, req?: PayloadReques
 export async function mailRequested(payload: Payload, r: Full) {
   const s = await getSettings(payload)
   if (!s.ownerEmail) return
-  await send(payload, s.ownerEmail, `평일 신청 · ${r.slot.label}`, [
+  await send(payload, s.ownerEmail, `체험 신청 · ${r.slot.label}`, [
     summary(r),
     `소식 안내 동의: ${r.marketingConsent ? '예' : '아니오'}`,
     '',
     `신청 목록: ${siteUrl()}/admin/collections/reservations?where[status][equals]=requested&sort=startsAt`,
-  ])
-}
-
-export async function mailInquiry(payload: Payload, q: Inquiry) {
-  const s = await getSettings(payload)
-  if (!s.ownerEmail) return
-  await send(payload, s.ownerEmail, `${q.kind === 'party' ? '모임 회차 요청' : '기관·단체 문의'} · ${q.orgName}`, [
-    `종류: ${q.kind === 'party' ? '우리 모임으로 회차 열기' : '기관·단체 문의'}`,
-    `이름: ${q.orgName}`,
-    `담당자 연락처: ${q.contact}`,
-    `인원: ${q.headcount}명`,
-    `희망 날짜: ${q.preferredDate}${q.preferredTime ? ` ${q.preferredTime}` : ''}`,
-    '',
-    `문의 목록: ${siteUrl()}/admin/collections/inquiries`,
   ])
 }
 
@@ -78,7 +64,7 @@ export async function mailRejected(payload: Payload, r: Full) {
     '',
     summary(r),
     '',
-    `다른 날 보기: ${siteUrl()}/#apply`,
+    `다른 날 보기: ${siteUrl()}/reserve`,
     s.phone && `문의: ${s.phone}`,
   ])
 }
@@ -91,7 +77,7 @@ export async function mailCancelledByRanch(payload: Payload, r: Full) {
     '',
     summary(r),
     '',
-    `다른 날 보기: ${siteUrl()}/#apply`,
+    `다른 날 보기: ${siteUrl()}/reserve`,
     s.phone && `문의: ${s.phone}`,
   ])
 }

@@ -327,84 +327,42 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.inquiries": {
-      "name": "inquiries",
+    "public.programs_session_times": {
+      "name": "programs_session_times",
       "schema": "",
       "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_programs_session_times",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "id": {
           "name": "id",
           "type": "serial",
           "primaryKey": true,
           "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "enum_inquiries_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'org'"
-        },
-        "org_name": {
-          "name": "org_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "contact": {
-          "name": "contact",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "headcount": {
-          "name": "headcount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "preferred_date": {
-          "name": "preferred_date",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "preferred_time": {
-          "name": "preferred_time",
-          "type": "enum_inquiries_preferred_time",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "enum_inquiries_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'new'"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
       "indexes": {
-        "inquiries_updated_at_idx": {
-          "name": "inquiries_updated_at_idx",
+        "programs_session_times_order_idx": {
+          "name": "programs_session_times_order_idx",
           "columns": [
             {
-              "expression": "updated_at",
+              "expression": "order",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -415,11 +373,11 @@
           "method": "btree",
           "with": {}
         },
-        "inquiries_created_at_idx": {
-          "name": "inquiries_created_at_idx",
+        "programs_session_times_parent_idx": {
+          "name": "programs_session_times_parent_idx",
           "columns": [
             {
-              "expression": "created_at",
+              "expression": "parent_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -431,7 +389,21 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "programs_session_times_parent_fk": {
+          "name": "programs_session_times_parent_fk",
+          "tableFrom": "programs_session_times",
+          "tableTo": "programs",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -640,6 +612,19 @@
         "capacity": {
           "name": "capacity",
           "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "blocked": {
+          "name": "blocked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "block_note": {
+          "name": "block_note",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -1406,12 +1391,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "inquiries_id": {
-          "name": "inquiries_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "programs_id": {
           "name": "programs_id",
           "type": "integer",
@@ -1494,21 +1473,6 @@
           "columns": [
             {
               "expression": "reservations_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_inquiries_id_idx": {
-          "name": "payload_locked_documents_rels_inquiries_id_idx",
-          "columns": [
-            {
-              "expression": "inquiries_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1615,19 +1579,6 @@
           "tableTo": "reservations",
           "columnsFrom": [
             "reservations_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_inquiries_fk": {
-          "name": "payload_locked_documents_rels_inquiries_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "inquiries",
-          "columnsFrom": [
-            "inquiries_id"
           ],
           "columnsTo": [
             "id"
@@ -2101,29 +2052,23 @@
         "noShow"
       ]
     },
-    "public.enum_inquiries_kind": {
-      "name": "enum_inquiries_kind",
-      "schema": "public",
-      "values": [
-        "org",
-        "party"
-      ]
-    },
-    "public.enum_inquiries_preferred_time": {
-      "name": "enum_inquiries_preferred_time",
+    "public.enum_programs_session_times": {
+      "name": "enum_programs_session_times",
       "schema": "public",
       "values": [
         "11:00",
+        "11:30",
+        "12:00",
+        "12:30",
         "13:00",
-        "15:00"
-      ]
-    },
-    "public.enum_inquiries_status": {
-      "name": "enum_inquiries_status",
-      "schema": "public",
-      "values": [
-        "new",
-        "contacted"
+        "13:30",
+        "14:00",
+        "14:30",
+        "15:00",
+        "15:30",
+        "16:00",
+        "16:30",
+        "17:00"
       ]
     },
     "public.enum_programs_kind": {
@@ -2153,6 +2098,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "dc76add1-0184-4b7b-9495-e710dd2c35ef",
+  "id": "657056b1-60f3-41f7-88d9-8df56e254d92",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
