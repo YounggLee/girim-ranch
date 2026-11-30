@@ -1,6 +1,6 @@
 'use client'
 import Script from 'next/script'
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { reserve, type ReserveState } from './actions'
 
 export type SlotOption = { id: number; day: string; dayLabel: string; time: string; left: number }
@@ -26,6 +26,10 @@ export function ReserveForm({
   const v = state.values ?? {}
   const [type, setType] = useState(v.type || 'individual')
   const e = state.errors
+  // A redeemed token is never valid again: after any failed submit the widget issues a new one.
+  useEffect(() => {
+    if (!state.ok && Object.keys(state.errors).length) (window as { turnstile?: { reset: () => void } }).turnstile?.reset()
+  }, [state])
   const invalid = (k: keyof typeof e) => (e[k] ? { 'aria-invalid': true as const } : {})
 
   if (state.ok) {

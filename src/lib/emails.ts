@@ -22,28 +22,30 @@ export async function loadFull(payload: Payload, id: number, req?: PayloadReques
   return (await payload.findByID({ collection: 'reservations', id, depth: 2, overrideAccess: true, req })) as Full
 }
 
+/** The owner's alert and the customer's receipt fail independently: a bad customer address never hides a new request. */
 export async function mailRequested(payload: Payload, r: Full) {
   const s = await getSettings(payload)
-  const deposit = r.type === 'group' && s.depositAccount
-  await send(payload, r.email, '예약 신청을 받았습니다', [
-    `${r.name}님, 예약 신청을 받았습니다. 목장에서 확인한 뒤 확정 메일을 보내 드립니다.`,
-    '',
-    summary(r),
-    '',
-    deposit && `단체 예약금 안내\n${s.depositAccount}\n`,
-    '결제는 체험 당일 현장에서 합니다.',
-    `신청 취소: ${cancelUrl(r.cancelToken!)}`,
-    s.phone && `문의: ${s.phone}`,
-  ])
-  if (s.ownerEmail) {
-    await send(payload, s.ownerEmail, `새 예약 신청 · ${r.slot.label}`, [
-      summary(r),
-      `이메일: ${r.email}`,
-      r.request && `요청 사항: ${r.request}`,
+  const results = await Promise.allSettled([
+    s.ownerEmail &&
+      send(payload, s.ownerEmail, `새 예약 신청 · ${r.slot.label}`, [
+        summary(r),
+        `이메일: ${r.email}`,
+        r.request && `요청 사항: ${r.request}`,
+        '',
+        `확정·거절: ${siteUrl()}/admin/collections/reservations/${r.id}`,
+      ]),
+    send(payload, r.email, '예약 신청을 받았습니다', [
+      `${r.name}님, 예약 신청을 받았습니다. 목장에서 확인한 뒤 확정 메일을 보내 드립니다.`,
       '',
-      `확정·거절: ${siteUrl()}/admin/collections/reservations/${r.id}`,
-    ])
-  }
+      summary(r),
+      '',
+      r.type === 'group' && s.depositAccount && `단체 예약금 안내\n${s.depositAccount}\n`,
+      '결제는 체험 당일 현장에서 합니다.',
+      `신청 취소: ${cancelUrl(r.cancelToken!)}`,
+      s.phone && `문의: ${s.phone}`,
+    ]),
+  ])
+  for (const x of results) if (x.status === 'rejected') payload.logger.error({ err: x.reason, msg: `예약 ${r.id} 접수 메일 발송 실패` })
 }
 
 export async function mailConfirmed(payload: Payload, r: Full) {
@@ -64,6 +66,18 @@ export async function mailRejected(payload: Payload, r: Full) {
   const s = await getSettings(payload)
   await send(payload, r.email, '예약을 받지 못했습니다', [
     `${r.name}님, 죄송합니다. 신청하신 시간에는 예약을 받을 수 없습니다.`,
+    '',
+    summary(r),
+    '',
+    `다른 시간 보기: ${siteUrl()}/#programs`,
+    s.phone && `문의: ${s.phone}`,
+  ])
+}
+
+export async function mailCancelledByRanch(payload: Payload, r: Full) {
+  const s = await getSettings(payload)
+  await send(payload, r.email, '예약이 취소되었습니다', [
+    `${r.name}님, 죄송합니다. 목장 사정으로 아래 예약을 취소했습니다.`,
     '',
     summary(r),
     '',

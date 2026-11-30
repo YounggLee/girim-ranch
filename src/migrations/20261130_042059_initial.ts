@@ -8,6 +8,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TABLE "reservations" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"slot_id" integer NOT NULL,
+  	"starts_at" timestamp(3) with time zone,
   	"name" varchar NOT NULL,
   	"phone" varchar NOT NULL,
   	"email" varchar NOT NULL,
@@ -191,6 +192,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_preferences"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "reservations_slot_idx" ON "reservations" USING btree ("slot_id");
+  CREATE INDEX "reservations_starts_at_idx" ON "reservations" USING btree ("starts_at");
   CREATE INDEX "reservations_phone_idx" ON "reservations" USING btree ("phone");
   CREATE INDEX "reservations_status_idx" ON "reservations" USING btree ("status");
   CREATE UNIQUE INDEX "reservations_cancel_token_idx" ON "reservations" USING btree ("cancel_token");

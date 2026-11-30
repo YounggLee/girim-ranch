@@ -138,6 +138,7 @@ export interface UserAuthOperations {
 export interface Reservation {
   id: number;
   slot: number | Slot;
+  startsAt?: string | null;
   name: string;
   phone: string;
   email: string;
@@ -147,7 +148,7 @@ export interface Reservation {
   contactPerson?: string | null;
   request?: string | null;
   /**
-   * 확정·거절로 바꾸면 고객에게 메일이 갑니다.
+   * 확정·거절·취소로 바꾸면 고객에게 메일이 갑니다.
    */
   status: 'requested' | 'confirmed' | 'rejected' | 'cancelled' | 'noShow';
   noShowHistory?: string | null;
@@ -170,7 +171,7 @@ export interface Slot {
    */
   startTime: string;
   /**
-   * 비우면 프로그램의 기본 정원을 씁니다.
+   * 비우면 프로그램의 기본 정원을 씁니다. 0이면 마감입니다.
    */
   capacity?: number | null;
   day?: string | null;
@@ -382,6 +383,7 @@ export interface PayloadMigration {
  */
 export interface ReservationsSelect<T extends boolean = true> {
   slot?: T;
+  startsAt?: T;
   name?: T;
   phone?: T;
   email?: T;

@@ -1,6 +1,8 @@
 import { randomBytes } from 'crypto'
-import { APIError, type CollectionConfig } from 'payload'
-import { loadFull, mailConfirmed, mailRejected } from '../lib/emails'
+import { sql } from '@payloadcms/db-postgres'
+import type { CollectionConfig } from 'payload'
+import { loadFull, mailCancelledByRanch, mailConfirmed, mailRejected } from '../lib/emails'
+import { dbOf, refuse } from '../lib/guards'
 
 export const STATUSES = [
   { label: '신청', value: 'requested' },
@@ -27,14 +29,17 @@ export const Reservations: CollectionConfig = {
   labels: { singular: '예약', plural: '예약' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'slot', 'headcount', 'status', 'noShowHistory', 'depositPaid'],
+    defaultColumns: ['startsAt', 'slot', 'name', 'headcount', 'status', 'noShowHistory', 'depositPaid'],
     group: '예약',
+    listSearchableFields: ['name', 'phone', 'email', 'company'],
   },
-  defaultSort: '-createdAt',
+  defaultSort: '-startsAt',
   // Customer data stays behind the admin login. The public form creates through createReservation().
   access: { read: adminOnly, create: adminOnly, update: adminOnly, delete: adminOnly },
   fields: [
     { name: 'slot', label: '회차', type: 'relationship', relationTo: 'slots', required: true },
+    // Copied from the slot on save so the list sorts by when the experience is.
+    { name: 'startsAt', label: '체험 일시', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'M월 d일 (EEE) HH:mm' } } },
     { name: 'name', label: '이름', type: 'text', required: true },
     { name: 'phone', label: '전화', type: 'text', required: true, index: true },
     { name: 'email', label: '이메일', type: 'email', required: true },
@@ -61,7 +66,7 @@ export const Reservations: CollectionConfig = {
       defaultValue: 'requested',
       options: [...STATUSES],
       index: true,
-      admin: { position: 'sidebar', description: '확정·거절로 바꾸면 고객에게 메일이 갑니다.' },
+      admin: { position: 'sidebar', description: '확정·거절·취소로 바꾸면 고객에게 메일이 갑니다.' },
     },
     {
       name: 'noShowHistory',
@@ -90,12 +95,21 @@ export const Reservations: CollectionConfig = {
   hooks: {
     beforeValidate: [({ data }) => (data?.phone ? { ...data, phone: normalizePhone(data.phone) } : data)],
     beforeChange: [
-      ({ data, operation, originalDoc }) => {
+      async ({ data, operation, originalDoc, req }) => {
+        const slotRef = data.slot ?? originalDoc?.slot
+        const slotId = typeof slotRef === 'object' ? slotRef?.id : slotRef
+        if (slotId && (operation === 'create' || slotId !== (typeof originalDoc?.slot === 'object' ? originalDoc.slot.id : originalDoc?.slot))) {
+          const slot = await req.payload.findByID({ collection: 'slots', id: slotId, depth: 0, req, disableErrors: true })
+          data.startsAt = slot?.startsAt ?? null
+        }
         if (operation === 'create') return { ...data, cancelToken: randomBytes(32).toString('hex') }
-        const from = originalDoc?.status
-        if (data.status && from && data.status !== from && !NEXT[from]?.includes(data.status)) {
+        if (!data.status || data.status === originalDoc?.status) return data
+        // Read the status under a row lock: a customer's cancel may have landed since this form was opened.
+        const { rows } = await (await dbOf(req)).execute(sql`SELECT status FROM reservations WHERE id = ${originalDoc.id} FOR UPDATE`)
+        const from = rows[0]?.status as string
+        if (data.status !== from && !NEXT[from]?.includes(data.status)) {
           const name = (v: string) => STATUSES.find((s) => s.value === v)?.label
-          throw new APIError(`'${name(from)}' 상태에서 '${name(data.status)}'(으)로 바꿀 수 없습니다.`, 400, undefined, true)
+          throw refuse(`지금 상태 '${name(from)}'에서 '${name(data.status)}'(으)로 바꿀 수 없습니다. 화면을 새로 고쳐 확인해 주세요.`)
         }
         return data
       },
@@ -103,7 +117,8 @@ export const Reservations: CollectionConfig = {
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
         if (operation !== 'update' || doc.status === previousDoc?.status) return
-        const mail = doc.status === 'confirmed' ? mailConfirmed : doc.status === 'rejected' ? mailRejected : null
+        // A customer's own cancel goes through cancelByToken, not this hook, so 'cancelled' here is the ranch's.
+        const mail = { confirmed: mailConfirmed, rejected: mailRejected, cancelled: mailCancelledByRanch }[doc.status as string]
         if (!mail) return
         try {
           await mail(req.payload, await loadFull(req.payload, doc.id, req))

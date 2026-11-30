@@ -1,5 +1,5 @@
 import { sql } from '@payloadcms/db-postgres'
-import { createLocalReq, type Payload } from 'payload'
+import { createLocalReq, ValidationError, type Payload, type PayloadRequest } from 'payload'
 import type { Program, Slot } from '../payload-types'
 import { normalizePhone } from '../collections/Reservations'
 import { loadFull, mailReminder, mailRequested } from './emails'
@@ -50,8 +50,8 @@ export function validateInput(raw: Partial<ReservationInput>): FieldErrors {
   return e
 }
 
-/** Seats held per slot: requested + confirmed headcount. */
-export async function heldSeats(payload: Payload, slotIds: number[]) {
+/** Seats held per slot: requested + confirmed headcount. With req, it reads inside that transaction. */
+export async function heldSeats(payload: Payload, slotIds: number[], req?: PayloadRequest) {
   const held = new Map<number, number>()
   if (!slotIds.length) return held
   const { docs } = await payload.find({
@@ -61,6 +61,7 @@ export async function heldSeats(payload: Payload, slotIds: number[]) {
     depth: 0,
     select: { slot: true, headcount: true },
     overrideAccess: true,
+    req,
   })
   for (const r of docs) held.set(r.slot as number, (held.get(r.slot as number) ?? 0) + r.headcount)
   return held
@@ -115,16 +116,7 @@ export async function createReservation(payload: Payload, raw: Partial<Reservati
     if (settings.groupThreshold && input.headcount >= settings.groupThreshold && input.type !== 'group')
       throw new ReservationError({ type: `${settings.groupThreshold}명 이상은 단체로 신청해 주세요.` })
 
-    const { docs } = await payload.find({
-      collection: 'reservations',
-      where: { slot: { equals: slot.id }, status: { in: HELD } },
-      pagination: false,
-      depth: 0,
-      select: { headcount: true },
-      req,
-      overrideAccess: true,
-    })
-    const left = slotCapacity(slot, program) - docs.reduce((n, r) => n + r.headcount, 0)
+    const left = slotCapacity(slot, program) - ((await heldSeats(payload, [slot.id], req)).get(slot.id) ?? 0)
     if (input.headcount > left)
       throw new ReservationError({ headcount: left > 0 ? `남은 자리는 ${left}명입니다.` : '이 시간은 자리가 다 찼습니다.' })
 
@@ -150,6 +142,11 @@ export async function createReservation(payload: Payload, raw: Partial<Reservati
     await payload.db.commitTransaction(transactionID)
   } catch (err) {
     await payload.db.rollbackTransaction(transactionID)
+    // Payload's email rule is stricter than EMAIL_RE (no "..", an ASCII domain): show it under the email field.
+    if (err instanceof ValidationError) {
+      const email = err.data.errors.some((e) => e.path === 'email')
+      throw new ReservationError(email ? { email: '이메일 주소를 확인해 주세요.' } : { form: err.message })
+    }
     throw err
   }
 
@@ -182,13 +179,18 @@ export async function cancelByToken(payload: Payload, token: string, now = new D
   const r = await findByToken(payload, token)
   if (!r) return { ok: false as const, reason: 'notFound' as const }
   if (!canCancel(r, now)) return { ok: false as const, reason: 'notCancellable' as const, status: r.status }
-  await payload.update({ collection: 'reservations', id: r.id, data: { status: 'cancelled' }, overrideAccess: true })
+  // One conditional UPDATE, so an owner's confirm landing at the same moment cannot resurrect a cancelled booking.
+  const res = await (payload.db as any).drizzle.execute(sql`
+    UPDATE reservations SET status = 'cancelled', updated_at = now()
+    WHERE cancel_token = ${token} AND status IN ('requested', 'confirmed') RETURNING id`)
+  if (!res.rows.length) return { ok: false as const, reason: 'notCancellable' as const, status: r.status }
   return { ok: true as const }
 }
 
 /**
  * Mails tomorrow's confirmed customers once. Each row is claimed with an atomic UPDATE on
  * reminded_at before its mail goes out, so overlapping or repeated cron calls never double-send.
+ * A failed send releases its claim. Closed days get no reminder.
  */
 export async function sendReminders(payload: Payload, now = new Date()) {
   const tomorrow = addDays(kstDay(now), 1)
@@ -196,6 +198,7 @@ export async function sendReminders(payload: Payload, now = new Date()) {
     UPDATE reservations r SET reminded_at = now()
     FROM slots s
     WHERE r.slot_id = s.id AND s.day = ${tomorrow} AND r.status = 'confirmed' AND r.reminded_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM closed_days c WHERE c.day = s.day)
     RETURNING r.id`)
   const ids: number[] = claimed.rows.map((row: { id: number }) => row.id)
   let failed = 0
@@ -204,6 +207,8 @@ export async function sendReminders(payload: Payload, now = new Date()) {
       await mailReminder(payload, await loadFull(payload, id))
     } catch (err) {
       failed++
+      // Release the claim so a later run retries this one.
+      await (payload.db as any).drizzle.execute(sql`UPDATE reservations SET reminded_at = NULL WHERE id = ${id}`)
       payload.logger.error({ err, msg: `예약 ${id} 리마인드 발송 실패` })
     }
   }

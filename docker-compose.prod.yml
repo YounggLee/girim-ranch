@@ -6,8 +6,9 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://girim:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/girim
+    # bound to localhost: the reverse proxy in front serves it (Docker would otherwise bypass the firewall)
     ports:
-      - '${APP_PORT:-3000}:3000'
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
     volumes:
       - media:/app/media
     depends_on:

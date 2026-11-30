@@ -32,11 +32,12 @@ const bearerMatches = (header: string | null) => {
 }
 
 export default buildConfig({
-  serverURL: process.env.NEXT_PUBLIC_SERVER_URL || '',
+  serverURL: process.env.SERVER_URL || '',
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: ' · 기림목장 관리' },
+    components: { beforeDashboard: ['/components/PendingRequests'] },
   },
   i18n: { supportedLanguages: { ko }, fallbackLanguage: 'ko' },
   collections: [Reservations, Programs, Slots, ClosedDays, Kits, Media, Users],

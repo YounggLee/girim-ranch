@@ -50,7 +50,7 @@ export default async function HomePage() {
   const instructor = programs.filter((p) => p.kind === 'instructor')
   const self = programs.filter((p) => p.kind === 'self')
   const minPrice = programs.length ? Math.min(...programs.map((p) => p.price)) : null
-  const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY
+  const kakaoKey = process.env.KAKAO_MAP_KEY
   const notice = settings.noticeVisible && settings.noticeText ? settings.noticeText : null
   const lead = instructor[0] ? photoOf(instructor[0]) : null
   const selfPhoto = self[0] ? photoOf(self[0]) : null

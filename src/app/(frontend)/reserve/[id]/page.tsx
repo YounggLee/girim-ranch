@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import React from 'react'
+import React, { cache } from 'react'
 import { openSlots } from '@/lib/reservations'
 import { payloadClient, photoOf, telLink } from '@/lib/public'
 import { getSettings, won } from '@/lib/site'
@@ -9,9 +9,11 @@ import { ReserveForm } from '../ReserveForm'
 
 export const dynamic = 'force-dynamic'
 
+// metadata and the page share one read per request
+const getProgram = cache(async (id: number) => (await payloadClient()).findByID({ collection: 'programs', id, depth: 1, disableErrors: true }))
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const payload = await payloadClient()
-  const program = await payload.findByID({ collection: 'programs', id: Number((await params).id) || 0, depth: 0, disableErrors: true })
+  const program = await getProgram(Number((await params).id) || 0)
   return { title: program ? `${program.name} 예약 신청 · 기림목장` : '기림목장' }
 }
 
@@ -19,7 +21,7 @@ export default async function ReservePage({ params }: { params: Promise<{ id: st
   const id = Number((await params).id)
   if (!Number.isInteger(id)) notFound()
   const payload = await payloadClient()
-  const program = await payload.findByID({ collection: 'programs', id, depth: 1, disableErrors: true })
+  const program = await getProgram(id)
   if (!program || !program.visible || program.kind !== 'instructor') notFound()
   const [settings, open] = await Promise.all([getSettings(payload), openSlots(payload, id)])
   const photo = photoOf(program)
@@ -48,7 +50,7 @@ export default async function ReservePage({ params }: { params: Promise<{ id: st
                     slots={slots}
                     groupThreshold={settings.groupThreshold}
                     depositAccount={settings.depositAccount}
-                    turnstileKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                    turnstileKey={process.env.TURNSTILE_SITE_KEY}
                   />
                 ) : (
                   <p>지금 신청할 수 있는 시간이 없습니다. 전화로 문의해 주세요.</p>

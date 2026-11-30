@@ -15,7 +15,8 @@
     "test": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "ci": "payload migrate && pnpm build",
     "typecheck": "tsc --noEmit",
-    "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed.ts"
+    "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed.ts",
+    "create-admin": "cross-env NODE_OPTIONS=--no-deprecation payload run src/create-admin.ts"
   },
   "dependencies": {
     "@payloadcms/next": "3.94.1",

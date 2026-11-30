@@ -7,7 +7,7 @@ declare global {
   }
 }
 
-/** Drawn only when NEXT_PUBLIC_KAKAO_MAP_KEY is set; the address and the outside map link stand on their own without it. */
+/** Drawn only when KAKAO_MAP_KEY is set; the address and the outside map link stand on their own without it. */
 export function KakaoMap({ appKey, address, fallback }: { appKey: string; address: string; fallback: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)

@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { heldCount, refuse } from '../lib/guards'
 import { formatSlot, kstDay, kstInstant, TIME_RE } from '../lib/time'
 
 export const Slots: CollectionConfig = {
@@ -24,7 +25,7 @@ export const Slots: CollectionConfig = {
       admin: { placeholder: '10:00', description: '24시간 형식, 예: 14:30' },
       validate: (v: string | null | undefined) => (v && TIME_RE.test(v)) || '시각은 14:30 형식으로 적어 주세요.',
     },
-    { name: 'capacity', label: '정원 (명)', type: 'number', min: 1, admin: { description: '비우면 프로그램의 기본 정원을 씁니다.' } },
+    { name: 'capacity', label: '정원 (명)', type: 'number', min: 0, admin: { description: '비우면 프로그램의 기본 정원을 씁니다. 0이면 마감입니다.' } },
     // Derived on save so the site and the reminder job can query by KST day and instant.
     { name: 'day', type: 'text', index: true, admin: { hidden: true } },
     { name: 'startsAt', type: 'date', index: true, admin: { hidden: true } },
@@ -32,19 +33,28 @@ export const Slots: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      async ({ data, originalDoc, req }) => {
+      async ({ data, originalDoc, operation, req }) => {
         const date = data.date ?? originalDoc?.date
         const startTime = data.startTime ?? originalDoc?.startTime
         const programRef = data.program ?? originalDoc?.program
         const programId = typeof programRef === 'object' ? programRef.id : programRef
         const program = await req.payload.findByID({ collection: 'programs', id: programId, depth: 0, req })
         const day = kstDay(date)
+        // Moving a booked session would change it under people who already asked for it.
+        if (operation === 'update' && (day !== originalDoc.day || startTime !== originalDoc.startTime) && (await heldCount(req, { slotId: originalDoc.id })))
+          throw refuse('신청·확정된 예약이 있는 시간은 옮길 수 없습니다. 예약을 거절하거나 취소한 뒤 바꿔 주세요.')
         return {
           ...data,
           day,
           startsAt: kstInstant(day, startTime).toISOString(),
           label: `${formatSlot(day, startTime)} · ${program.name}`,
         }
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        const { totalDocs } = await req.payload.count({ collection: 'reservations', where: { slot: { equals: id } }, req, overrideAccess: true })
+        if (totalDocs) throw refuse('예약 기록이 있는 시간은 지울 수 없습니다. 정원을 0으로 바꾸면 마감됩니다.')
       },
     ],
   },

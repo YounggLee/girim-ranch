@@ -18,6 +18,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "name": {
           "name": "name",
           "type": "varchar",
@@ -116,6 +122,21 @@
           "columns": [
             {
               "expression": "slot_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reservations_starts_at_idx": {
+          "name": "reservations_starts_at_idx",
+          "columns": [
+            {
+              "expression": "starts_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2013,6 +2034,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "cf5e3a0e-0473-4402-82ca-b7054a7d1eaf",
+  "id": "24cf991e-6a8c-4d6e-8af9-8f4e96026386",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

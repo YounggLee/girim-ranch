@@ -42,11 +42,11 @@ pnpm build
 | --- | --- | --- |
 | `DATABASE_URL` | 예 | PostgreSQL 연결 문자열 |
 | `PAYLOAD_SECRET` | 예 | 32자 이상 임의 문자열 |
-| `NEXT_PUBLIC_SERVER_URL` | 예 | 사이트 주소. 메일 속 링크와 사진 주소의 기준입니다. 빌드할 때도 같은 값이어야 합니다 |
+| `SERVER_URL` | 예 | 사이트 주소. 메일 속 링크와 사진 주소의 기준입니다. 서버가 실행될 때 읽으므로 바꾼 뒤 재시작만 하면 됩니다 |
 | `CRON_SECRET` | 운영 | 리마인드 API 호출 키. 비어 있으면 API가 항상 401을 돌려줍니다 |
 | `RESEND_API_KEY`, `EMAIL_FROM` | 운영 | Resend 메일. 키가 없으면 콘솔에 출력합니다. `EMAIL_FROM`은 Resend에서 인증한 도메인 주소 |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | 운영 | Cloudflare Turnstile. 비밀 키가 없으면 개발 모드에서만 검사를 건너뛰고, 운영에서는 신청을 거부합니다 |
-| `NEXT_PUBLIC_KAKAO_MAP_KEY` | 선택 | 카카오맵 JavaScript 키. 없으면 주소와 카카오맵 검색 링크만 보여 줍니다. 키를 쓸 도메인을 카카오 개발자 콘솔에 등록해야 합니다 |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | 운영 | Cloudflare Turnstile. 비밀 키가 없으면 개발 모드에서만 검사를 건너뛰고, 운영에서는 신청을 거부합니다 |
+| `KAKAO_MAP_KEY` | 선택 | 카카오맵 JavaScript 키. 없으면 주소와 카카오맵 검색 링크만 보여 줍니다. 키를 쓸 도메인을 카카오 개발자 콘솔에 등록해야 합니다 |
 | `TEST_DATABASE_URL` | 테스트 | `pnpm test`가 쓰는 DB (기본 `girim_test`) |
 
 ## 배포
@@ -60,17 +60,20 @@ pnpm build
 ```bash
 cp .env.example .env    # 운영 값과 POSTGRES_PASSWORD, APP_PORT(기본 3000)를 넣습니다
 docker compose -f docker-compose.prod.yml up -d --build
+# 사이트를 공개하기 전에 사장님 계정부터 만듭니다. /admin의 '첫 관리자 만들기' 화면이 누구에게나 열려 있지 않도록
+docker compose -f docker-compose.prod.yml run --rm -e ADMIN_EMAIL=사장님@메일 -e ADMIN_PASSWORD='12자 이상' tools pnpm create-admin
 docker compose -f docker-compose.prod.yml run --rm tools pnpm seed   # 처음 한 번, 예시 데이터가 필요할 때만
 ```
 
-`docker-compose.prod.yml`은 앱, PostgreSQL, 사진 볼륨을 함께 띄웁니다. HTTPS는 앞단의 Caddy나 Nginx에서 처리합니다.
+`docker-compose.prod.yml`은 앱, PostgreSQL, 사진 볼륨을 함께 띄웁니다. 앱 포트는 `127.0.0.1`에만 열리므로 앞단의 Caddy, Nginx, Apache가 프록시하고 HTTPS를 처리합니다.
 
 ### Railway
 
 1. 프로젝트에 PostgreSQL을 추가하고, 이 저장소를 서비스로 연결합니다. 저장소의 `Dockerfile`로 빌드됩니다.
 2. 서비스 변수에 위 환경 변수를 넣습니다. `DATABASE_URL`은 `${{Postgres.DATABASE_URL}}`로 참조합니다.
 3. 서비스에 볼륨을 만들어 `/app/media`에 마운트합니다.
-4. 도메인을 연결하고 `NEXT_PUBLIC_SERVER_URL`을 그 주소로 맞춘 뒤 다시 배포합니다.
+4. 도메인을 연결하고 `SERVER_URL`을 그 주소로 맞춥니다.
+5. 공개 전에 관리자 계정을 만듭니다: 로컬에서 운영 `DATABASE_URL`과 `ADMIN_EMAIL`, `ADMIN_PASSWORD`를 주고 `pnpm create-admin`.
 
 ## 리마인드 cron
 
@@ -84,12 +87,15 @@ curl -X POST https://<도메인>/api/cron/reminders -H "Authorization: Bearer $C
 - Railway: Cron 서비스를 하나 더 만들고, 위 `curl`을 `0 1 * * *`(UTC 01:00 = 한국 10:00)에 실행합니다.
 - VPS: `crontab -e`에 `0 10 * * * curl -fsS -X POST https://<도메인>/api/cron/reminders -H "Authorization: Bearer <키>"` (서버 시간대가 KST일 때)
 
-"내일"은 한국 시간 기준입니다. 리마인드를 보낸 뒤 확정된 예약은 다음 실행에서 빠집니다.
+"내일"은 한국 시간 기준이고, 휴무일에는 보내지 않습니다. 발송에 실패한 예약은 표시가 풀려서 다시 실행하면 그 예약만 다시 보냅니다(응답의 `failed`가 0이 아니면 한 번 더 호출). 리마인드를 보낸 뒤 확정된 예약은 다음 실행에서 빠집니다.
 
 ## 사장님이 관리 페이지에서 하는 일
 
-- 예약: 상태를 확정·거절로 바꾸면 고객에게 메일이 갑니다. 노쇼 표시, 단체 예약금 입금 확인. 같은 전화번호로 노쇼가 있었으면 `노쇼 이력`에 횟수가 보입니다. 상태는 명세의 순서대로만 바뀝니다(신청 → 확정·거절, 확정 → 노쇼). 고객의 취소는 메일 링크로 합니다.
-- 프로그램, 예약 가능 시간, 휴무일, 셀프 키트 안내, 사이트 설정(공지 배너, 소개 글, 전화, 주소, 알림 메일, 단체 기준 인원, 예약금 계좌).
+- 대시보드 맨 위에 확정을 기다리는 신청 건수가 보이고, 누르면 그 목록이 체험 일시순으로 열립니다.
+- 예약: 목록은 체험 일시순이고 이름, 전화, 이메일, 회사명으로 찾습니다. 상태를 확정·거절·취소로 바꾸면 고객에게 메일이 갑니다. 노쇼 표시, 단체 예약금 입금 확인. 같은 전화번호로 노쇼가 있었으면 `노쇼 이력`에 횟수가 보입니다. 상태는 명세의 순서대로만 바뀝니다(신청 → 확정·거절·취소, 확정 → 취소·노쇼). 고객은 메일 링크로 취소합니다.
+- 예약 가능 시간: 정원을 비우면 프로그램 정원을 쓰고, 0이면 마감입니다. 신청·확정된 예약이 있는 시간은 옮길 수 없고, 예약 기록이 있는 시간은 지울 수 없습니다(정원 0으로 마감).
+- 휴무일: 신청·확정된 예약이 있는 날은 휴무일로 정할 수 없습니다. 예약을 거절하거나 취소해 고객에게 메일이 간 뒤 정합니다.
+- 프로그램(강사 체험은 정원 필수, 시간이 있는 프로그램은 지우지 않고 노출을 끕니다), 셀프 키트 안내, 사이트 설정(공지 배너, 소개 글, 전화, 주소, 알림 메일, 단체 기준 인원, 예약금 계좌).
 - 키트 QR 코드는 `https://<도메인>/kit/<주소>`로 만듭니다.
 
 ## 사진

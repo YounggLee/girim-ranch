@@ -1,17 +1,18 @@
 import { notFound } from 'next/navigation'
-import React from 'react'
+import React, { cache } from 'react'
 import { lines, paragraphs, payloadClient, photoOf } from '@/lib/public'
 import { getSettings } from '@/lib/site'
 import { Header, SubFooter } from '../../_components/site'
 
 export const dynamic = 'force-dynamic'
 
-async function getKit(slug: string) {
+// metadata and the page share one read per request
+const getKit = cache(async (slug: string) => {
   if (!/^[a-z0-9-]+$/.test(slug)) return null
   const payload = await payloadClient()
   const { docs } = await payload.find({ collection: 'kits', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
   return docs[0] ?? null
-}
+})
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const kit = await getKit((await params).slug)

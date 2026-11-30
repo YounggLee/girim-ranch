@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres'
 import { getPayload, type Payload } from 'payload'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import config from '@/payload.config'
 import {
   cancelByToken,
@@ -55,6 +55,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await payload.db.destroy?.()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 beforeEach(async () => {
@@ -216,5 +220,133 @@ describe('개인정보 접근', () => {
     await expect(
       payload.create({ collection: 'reservations', overrideAccess: false, data: { slot: s.id, name: 'x', phone: '01012345678', email: 'a@b.cd', headcount: 1, type: 'individual', status: 'requested' } }),
     ).rejects.toThrow()
+  })
+})
+
+describe('메일', () => {
+  const mails = () => {
+    const spy = vi.spyOn(payload, 'sendEmail')
+    return { spy, to: (addr: string) => spy.mock.calls.map((c) => c[0] as { to: string; subject: string; text: string }).filter((m) => m.to === addr) }
+  }
+
+  it('확정 메일에는 취소 링크가, 거절 메일에는 다른 시간 안내가 들어간다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const a = await createReservation(payload, person(s.id, { email: 'a@test.example' }))
+    const b = await createReservation(payload, person(s.id, { email: 'b@test.example' }))
+    const m = mails()
+    const confirmed = await payload.update({ collection: 'reservations', id: a, data: { status: 'confirmed' } })
+    await payload.update({ collection: 'reservations', id: b, data: { status: 'rejected' } })
+    expect(m.to('a@test.example')).toHaveLength(1)
+    expect(m.to('a@test.example')[0].text).toContain(`/cancel/${confirmed.cancelToken}`)
+    expect(m.to('b@test.example')[0].subject).toContain('받지 못했습니다')
+    expect(m.to('b@test.example')[0].text).not.toContain('/cancel/')
+  })
+
+  it('목장이 취소하면 고객에게 알리고, 고객이 링크로 취소하면 다시 보내지 않는다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const a = await createReservation(payload, person(s.id, { email: 'a@test.example' }))
+    const b = await createReservation(payload, person(s.id, { email: 'b@test.example' }))
+    const tokenB = (await payload.findByID({ collection: 'reservations', id: b })).cancelToken!
+    const m = mails()
+    await payload.update({ collection: 'reservations', id: a, data: { status: 'cancelled' } })
+    await cancelByToken(payload, tokenB)
+    expect(m.to('a@test.example')[0].subject).toContain('취소되었습니다')
+    expect(m.to('b@test.example')).toHaveLength(0)
+  })
+
+  it('고객 메일이 실패해도 사장님 알림은 간다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const spy = vi.spyOn(payload, 'sendEmail').mockImplementation(async (m: any) => {
+      if (m.to === 'bad@test.example') throw new Error('rejected address')
+    })
+    await createReservation(payload, person(s.id, { email: 'bad@test.example' }))
+    expect(spy.mock.calls.map((c) => (c[0] as { to: string }).to)).toContain('owner@test.example')
+  })
+})
+
+describe('리마인드 실패와 휴무일', () => {
+  it('발송에 실패하면 다음 실행에서 다시 보낸다', async () => {
+    const p = await program()
+    const s = await slot(p.id, addDays(today(), 1))
+    const id = await createReservation(payload, person(s.id))
+    await payload.update({ collection: 'reservations', id, data: { status: 'confirmed' } })
+    vi.spyOn(payload, 'sendEmail').mockRejectedValueOnce(new Error('resend down'))
+    expect(await sendReminders(payload)).toMatchObject({ sent: 0, failed: 1 })
+    expect((await payload.findByID({ collection: 'reservations', id })).remindedAt).toBeFalsy()
+    expect(await sendReminders(payload)).toMatchObject({ sent: 1, failed: 0 })
+  })
+
+  it('휴무일인 날에는 리마인드를 보내지 않는다', async () => {
+    const p = await program()
+    const day = addDays(today(), 1)
+    const s = await slot(p.id, day)
+    const id = await createReservation(payload, person(s.id))
+    await payload.update({ collection: 'reservations', id, data: { status: 'confirmed' } })
+    // the admin refuses this (next test); a row written another way must still not get a reminder
+    await (payload.db as any).drizzle.execute(sql`INSERT INTO closed_days (date, day, updated_at, created_at) VALUES (now(), ${day}, now(), now())`)
+    expect(await sendReminders(payload)).toMatchObject({ sent: 0 })
+  })
+})
+
+describe('관리 화면 보호', () => {
+  it('예약이 걸린 날은 휴무일로 정할 수 없고, 예약이 걸린 시간은 옮길 수 없다', async () => {
+    const p = await program()
+    const day = addDays(today(), 3)
+    const s = await slot(p.id, day)
+    await createReservation(payload, person(s.id))
+    await expect(payload.create({ collection: 'closedDays', data: { date: noon(day) } })).rejects.toThrow(/1건/)
+    await expect(payload.update({ collection: 'slots', id: s.id, data: { startTime: '15:00' } })).rejects.toThrow(/옮길 수 없습니다/)
+    await expect(payload.update({ collection: 'slots', id: s.id, data: { capacity: 3 } })).resolves.toBeTruthy()
+  })
+
+  it('예약 기록이 있는 시간과 시간이 있는 프로그램은 지우지 않고 막는다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    await createReservation(payload, person(s.id))
+    await expect(payload.delete({ collection: 'slots', id: s.id })).rejects.toThrow(/정원을 0/)
+    await expect(payload.delete({ collection: 'programs', id: p.id })).rejects.toThrow(/노출을 끄면/)
+  })
+
+  it('정원 0은 마감이고, 강사 체험은 정원을 비울 수 없다', async () => {
+    const p = await program()
+    const s = await slot(p.id, undefined, '10:00', 0)
+    expect((await errorsOf(createReservation(payload, person(s.id)))).headcount).toBe('이 시간은 자리가 다 찼습니다.')
+    await expect(program({ capacity: null })).rejects.toThrow()
+    await expect(program({ capacity: null, kind: 'self' })).resolves.toBeTruthy()
+  })
+
+  it('프로그램 이름을 바꾸면 회차 이름도 바뀐다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    await payload.update({ collection: 'programs', id: p.id, data: { name: '송아지 먹이 주기' } })
+    expect((await payload.findByID({ collection: 'slots', id: s.id })).label).toContain('송아지 먹이 주기')
+  })
+
+  it('고객 취소와 사장님 확정이 동시에 와도 취소가 확정으로 덮이지 않는다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    const id = await createReservation(payload, person(s.id))
+    const token = (await payload.findByID({ collection: 'reservations', id })).cancelToken!
+    await Promise.allSettled([cancelByToken(payload, token), payload.update({ collection: 'reservations', id, data: { status: 'confirmed' } })])
+    expect((await payload.findByID({ collection: 'reservations', id })).status).toBe('cancelled')
+  })
+
+  it('Payload의 이메일 규칙에 걸리는 주소는 이메일 칸 오류로 돌려준다', async () => {
+    const p = await program()
+    const s = await slot(p.id)
+    expect(await errorsOf(createReservation(payload, person(s.id, { email: 'a..b@naver.com' })))).toEqual({ email: '이메일 주소를 확인해 주세요.' })
+  })
+
+  it('체험 일시가 예약에 복사되어 그 순서로 정렬된다', async () => {
+    const p = await program()
+    const late = await slot(p.id, addDays(today(), 6))
+    const early = await slot(p.id, addDays(today(), 2))
+    await createReservation(payload, person(late.id))
+    await createReservation(payload, person(early.id))
+    const { docs } = await payload.find({ collection: 'reservations', sort: 'startsAt', depth: 0 })
+    expect(docs.map((d) => d.slot)).toEqual([early.id, late.id])
   })
 })
