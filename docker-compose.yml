@@ -1,0 +1,17 @@
+# Local database only. The app runs on the host with `pnpm dev`.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: girim
+      POSTGRES_PASSWORD: girim
+      POSTGRES_DB: girim
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  pgdata:
