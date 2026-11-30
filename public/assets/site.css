@@ -67,3 +67,47 @@ fieldset.field legend { padding: 0; margin-bottom: var(--s-2); }
 .kit-body p + p { margin-top: var(--s-4); }
 .sub-footer { border-top: 1px solid var(--line); padding-block: var(--s-6) calc(var(--s-6) + var(--bar)); }
 .sub-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); justify-content: space-between; font-size: var(--t-small); color: var(--muted); }
+
+/* booking v2: price board, date states, allergy alert, consent */
+main > section#programs, main > section#apply, main > section#group { height: auto; min-height: calc(var(--h, 1) * 100svh); }
+.price-board .rows__name { font: var(--display-weight) var(--t-card)/1.4 var(--font-display); }
+.price { font: 500 var(--t-card)/1.4 var(--font-text); }
+.price__unit { font-weight: 400; color: var(--muted); }
+.when .panel-note p + p { margin-top: 0; }
+.slots { gap: var(--s-3); }
+.slot label { min-width: 150px; }
+.slot label[data-state="open"] small { color: var(--action); font-weight: 500; }
+.choice--wrap { flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.check label, label.check { display: flex; gap: var(--s-3); align-items: flex-start; min-height: 44px; padding-top: var(--s-2); font-weight: 400; font-size: var(--t-body); line-height: 1.5; }
+.check input, label.check input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--action); }
+.alert { margin-top: var(--s-3); padding: var(--s-4); border: 2px solid color-mix(in oklab, #d92d20 72%, var(--ink)); background: var(--p-bg); font: 500 var(--t-body)/1.6 var(--font-text); color: var(--ink); }
+.consent { background: var(--p-surface); padding: var(--s-5); }
+.consent__terms { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-2) var(--s-4); margin: 0 0 var(--s-3); font-weight: 400; font-size: var(--t-body); }
+.consent__terms dt { color: var(--muted); }
+.consent__terms dd { margin: 0; }
+.directions li span:only-child { grid-column: 1 / -1; }
+
+/* recruiting sessions: one card per session with a progress meter */
+.sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); list-style: none; padding: 0; margin: 0; }
+.session { position: relative; }
+.session input { position: absolute; opacity: 0; inset: 0; }
+.session label { display: grid; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--p-bg); cursor: pointer; min-height: 112px; }
+.session__when { font: 500 var(--t-card)/1.4 var(--font-text); }
+.session small { font-size: var(--t-body); color: var(--muted); }
+.session label[data-state="open"] small { color: var(--action); font-weight: 500; }
+.session input:checked + label { border: 2px solid var(--action); padding: calc(var(--s-4) - 1px); }
+.session input:focus-visible + label { outline: 2px solid var(--action); outline-offset: 2px; }
+.session input:disabled + label { opacity: .55; cursor: not-allowed; }
+.meter { position: relative; display: block; height: 10px; background: var(--p-surface); border-radius: 5px; overflow: visible; }
+.meter__fill { position: absolute; inset: 0 auto 0 0; background: var(--action); border-radius: 5px; }
+.meter__min { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.party { margin-top: var(--s-9); padding-top: var(--s-7); border-top: 1px solid var(--line); max-width: 860px; display: grid; gap: var(--s-4); }
+
+.price-board .rows__value { white-space: nowrap; max-width: none; }
+main > section#reviews { height: auto; min-height: 100svh; }
+.reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-4); list-style: none; padding: 0; margin: 0; }
+.review { display: grid; align-content: start; gap: var(--s-3); height: 100%; padding: var(--s-5); background: var(--p-surface); color: var(--ink); text-decoration: none; transition: transform .2s; }
+.review:hover { transform: translateY(-2px); }
+.review__title { font: 500 var(--t-card)/1.4 var(--font-text); }
+.review__quote { font: var(--display-weight) var(--t-body)/1.6 var(--font-display); color: var(--ink); }
+.review__quote::before { content: "“"; } .review__quote::after { content: "”"; }

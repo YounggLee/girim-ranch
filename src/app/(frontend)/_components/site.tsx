@@ -10,14 +10,12 @@ export const Arrow = () => (
 const Logo = ({ href }: { href: string }) => (
   <a className="nav__logo" href={href}>
     <span className="mark" data-mark="leaf" aria-hidden="true" />
-    기림목장
+    기림목장 밀크샵
   </a>
 )
 
-export type NavCard = { href: string; img?: string | null; alt: string; title: string; line: string }
-
 /** nav-split: the words left, the name in the middle, the one main action right. On the home page links are #ids. */
-export function Header({ home, cards = [] }: { home: boolean; cards?: NavCard[] }) {
+export function Header({ home }: { home: boolean }) {
   const to = (id: string) => (home ? `#${id}` : `/#${id}`)
   return (
     <header className="nav nav--split">
@@ -27,47 +25,23 @@ export function Header({ home, cards = [] }: { home: boolean; cards?: NavCard[] 
         </a>
         <Logo href={home ? '#top' : '/'} />
         <nav className="nav__links" aria-label="주 메뉴">
-          <div className="nav__item">
-            <a className="nav__link" href={to('programs')}>
-              체험
-              {cards.length > 0 && (
-                <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </a>
-            {cards.length > 0 && (
-              <div className="nav__menu">
-                <div className="wrap grid">
-                  {cards.map((c) => (
-                    <a key={c.href + c.title} className="menu-card span-4" href={c.href}>
-                      {c.img && (
-                        <div className="panel">
-                          <img className="frame__img" src={c.img} alt={c.alt} />
-                        </div>
-                      )}
-                      <span className="t-card">{c.title}</span>
-                      <span className="t-small muted">{c.line}</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="nav__item">
-            <a className="nav__link" href={to('ranch')}>
-              목장
-            </a>
-          </div>
-          <div className="nav__item">
-            <a className="nav__link" href={to('visit')}>
-              오시는 길
-            </a>
-          </div>
+          {[
+            ['programs', '체험과 가격'],
+            ['reviews', '후기'],
+            ['apply', '평일 신청'],
+            ['visit', '오는 길'],
+            ['group', '단체 문의'],
+          ].map(([id, word]) => (
+            <div className="nav__item" key={id}>
+              <a className="nav__link" href={to(id)}>
+                {word}
+              </a>
+            </div>
+          ))}
         </nav>
         <div className="nav__actions">
-          <a className="btn btn--primary" href={to('programs')}>
-            체험 예약하기
+          <a className="btn btn--primary" href={to('apply')}>
+            평일 버터 신청하기
           </a>
         </div>
         <button className="nav__toggle" type="button" aria-expanded="false" aria-label="메뉴">

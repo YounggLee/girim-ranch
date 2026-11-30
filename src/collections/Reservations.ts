@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto'
 import { sql } from '@payloadcms/db-postgres'
 import type { CollectionConfig } from 'payload'
 import { loadFull, mailCancelledByRanch, mailConfirmed, mailRejected } from '../lib/emails'
+import { ALLERGIES } from '../lib/booking'
 import { dbOf, refuse } from '../lib/guards'
 
 export const STATUSES = [
@@ -26,12 +27,12 @@ const adminOnly = ({ req }: { req: { user?: unknown } }) => Boolean(req.user)
 
 export const Reservations: CollectionConfig = {
   slug: 'reservations',
-  labels: { singular: '예약', plural: '예약' },
+  labels: { singular: '평일 신청', plural: '평일 신청' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['startsAt', 'slot', 'name', 'headcount', 'status', 'noShowHistory', 'depositPaid'],
+    defaultColumns: ['startsAt', 'name', 'phone', 'headcount', 'childAges', 'allergies', 'status', 'noShowHistory'],
     group: '예약',
-    listSearchableFields: ['name', 'phone', 'email', 'company'],
+    listSearchableFields: ['name', 'phone'],
   },
   defaultSort: '-startsAt',
   // Customer data stays behind the admin login. The public form creates through createReservation().
@@ -40,24 +41,24 @@ export const Reservations: CollectionConfig = {
     { name: 'slot', label: '회차', type: 'relationship', relationTo: 'slots', required: true },
     // Copied from the slot on save so the list sorts by when the experience is.
     { name: 'startsAt', label: '체험 일시', type: 'date', index: true, admin: { readOnly: true, position: 'sidebar', date: { pickerAppearance: 'dayAndTime', displayFormat: 'M월 d일 (EEE) HH:mm' } } },
-    { name: 'name', label: '이름', type: 'text', required: true },
-    { name: 'phone', label: '전화', type: 'text', required: true, index: true },
-    { name: 'email', label: '이메일', type: 'email', required: true },
-    { name: 'headcount', label: '인원', type: 'number', required: true, min: 1 },
+    { name: 'name', label: '보호자 이름', type: 'text', required: true },
+    { name: 'phone', label: '휴대폰', type: 'text', required: true, index: true },
+    { name: 'headcount', label: '체험 인원 (명)', type: 'number', required: true, min: 1 },
+    { name: 'childAges', label: '체험하는 아이 나이', type: 'text', required: true, admin: { description: '예: 6살, 8살. 아이 실명은 받지 않습니다.' } },
     {
-      name: 'type',
-      label: '개인·단체',
+      name: 'allergies',
+      label: '알레르기',
       type: 'select',
+      hasMany: true,
       required: true,
-      defaultValue: 'individual',
-      options: [
-        { label: '개인', value: 'individual' },
-        { label: '단체', value: 'group' },
-      ],
+      options: ALLERGIES.filter((a) => a.value !== 'milk').map((a) => ({ label: a.label, value: a.value })),
+      admin: { description: '우유·유제품 알레르기가 있으면 신청을 받지 않습니다.' },
     },
-    { name: 'company', label: '회사명', type: 'text', admin: { condition: (d) => d?.type === 'group' } },
-    { name: 'contactPerson', label: '담당자', type: 'text', admin: { condition: (d) => d?.type === 'group' } },
-    { name: 'request', label: '요청 사항', type: 'textarea' },
+    { name: 'allergyNote', label: '그 밖의 알레르기 내용', type: 'text' },
+    { name: 'guardianConfirmed', label: '보호자 동반 확인', type: 'checkbox', defaultValue: false },
+    { name: 'privacyConsent', label: '개인정보 수집·이용 동의 (필수)', type: 'checkbox', defaultValue: false },
+    { name: 'marketingConsent', label: '체험 소식 안내 동의 (선택)', type: 'checkbox', defaultValue: false },
+    { name: 'email', label: '이메일', type: 'email', admin: { description: '받지 않는 항목입니다. 관리자가 적어 두면 확정·거절 메일이 갑니다.' } },
     {
       name: 'status',
       label: '상태',
@@ -66,7 +67,7 @@ export const Reservations: CollectionConfig = {
       defaultValue: 'requested',
       options: [...STATUSES],
       index: true,
-      admin: { position: 'sidebar', description: '확정·거절·취소로 바꾸면 고객에게 메일이 갑니다.' },
+      admin: { position: 'sidebar', description: '확정 여부는 전날 저녁 문자로 알립니다. 이메일이 있는 예약만 메일도 갑니다.' },
     },
     {
       name: 'noShowHistory',
@@ -88,7 +89,6 @@ export const Reservations: CollectionConfig = {
         ],
       },
     },
-    { name: 'depositPaid', label: '예약금 입금 확인', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar' } },
     { name: 'remindedAt', label: '리마인드 발송 시각', type: 'date', admin: { position: 'sidebar', readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'cancelToken', type: 'text', unique: true, index: true, admin: { hidden: true }, access: { read: adminOnly } },
   ],

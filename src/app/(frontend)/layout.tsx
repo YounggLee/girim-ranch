@@ -3,10 +3,10 @@ import React from 'react'
 import { KitScripts } from './_components/KitScripts'
 
 export const metadata: Metadata = {
-  title: '기림목장: 강사 체험 예약과 셀프 체험 안내',
-  description: '기림목장 체험 프로그램과 가격을 보고, 강사가 오는 시간을 골라 예약을 신청합니다. 결제는 체험 당일 현장에서 합니다.',
+  title: '기림목장 밀크샵: 체험 가격과 겨울방학 평일 버터 만들기 신청',
+  description: '세종 조치원 도도리파크 기림목장 밀크샵의 버터·아이스크림·화덕피자 체험 가격과 예약 방법. 겨울방학 화~금 버터 만들기를 신청할 수 있습니다.',
   icons: { icon: '/favicon.svg' },
-  openGraph: { type: 'website', title: '기림목장 체험 예약', description: '강사 체험은 홈페이지에서 신청하고, 셀프 체험은 현장에서 키트를 사서 합니다.', images: ['/share.jpg'] },
+  openGraph: { type: 'website', title: '기림목장 밀크샵 체험 안내', description: '버터 1인 15,000원, 아이스크림 1인 10,000원, 화덕피자 1판 25,000원. 겨울방학 평일 버터 만들기 신청.', images: ['/share.jpg'] },
   twitter: { card: 'summary_large_image' },
   // canonical: set once the ranch's domain is decided (README, 배포)
 }

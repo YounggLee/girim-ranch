@@ -4,7 +4,7 @@ import { formatSlot, kstDay, kstInstant, TIME_RE } from '../lib/time'
 
 export const Slots: CollectionConfig = {
   slug: 'slots',
-  labels: { singular: '예약 가능 시간', plural: '예약 가능 시간' },
+  labels: { singular: '모집 회차', plural: '모집 회차' },
   admin: { useAsTitle: 'label', defaultColumns: ['label', 'program', 'capacity'], group: '체험' },
   defaultSort: 'startsAt',
   fields: [
@@ -14,7 +14,7 @@ export const Slots: CollectionConfig = {
       type: 'relationship',
       relationTo: 'programs',
       required: true,
-      filterOptions: { kind: { equals: 'instructor' } },
+      filterOptions: { kind: { equals: 'booking' } },
     },
     { name: 'date', label: '날짜', type: 'date', required: true, admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'yyyy-MM-dd' } } },
     {
@@ -25,7 +25,7 @@ export const Slots: CollectionConfig = {
       admin: { placeholder: '10:00', description: '24시간 형식, 예: 14:30' },
       validate: (v: string | null | undefined) => (v && TIME_RE.test(v)) || '시각은 14:30 형식으로 적어 주세요.',
     },
-    { name: 'capacity', label: '정원 (명)', type: 'number', min: 0, admin: { description: '비우면 프로그램의 기본 정원을 씁니다. 0이면 마감입니다.' } },
+    { name: 'capacity', label: '정원 (명)', type: 'number', min: 0, admin: { description: '비우면 체험의 기본 정원을 씁니다. 0이면 마감입니다.' } },
     // Derived on save so the site and the reminder job can query by KST day and instant.
     { name: 'day', type: 'text', index: true, admin: { hidden: true } },
     { name: 'startsAt', type: 'date', index: true, admin: { hidden: true } },

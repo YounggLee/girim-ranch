@@ -2,25 +2,48 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_reservations_type" AS ENUM('individual', 'group');
+   CREATE TYPE "public"."enum_reservations_allergies" AS ENUM('wheat', 'other', 'none');
   CREATE TYPE "public"."enum_reservations_status" AS ENUM('requested', 'confirmed', 'rejected', 'cancelled', 'noShow');
-  CREATE TYPE "public"."enum_programs_kind" AS ENUM('instructor', 'self');
+  CREATE TYPE "public"."enum_inquiries_kind" AS ENUM('org', 'party');
+  CREATE TYPE "public"."enum_inquiries_preferred_time" AS ENUM('11:00', '13:00', '15:00');
+  CREATE TYPE "public"."enum_inquiries_status" AS ENUM('new', 'contacted');
+  CREATE TYPE "public"."enum_programs_kind" AS ENUM('booking', 'info');
+  CREATE TABLE "reservations_allergies" (
+  	"order" integer NOT NULL,
+  	"parent_id" integer NOT NULL,
+  	"value" "enum_reservations_allergies",
+  	"id" serial PRIMARY KEY NOT NULL
+  );
+  
   CREATE TABLE "reservations" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"slot_id" integer NOT NULL,
   	"starts_at" timestamp(3) with time zone,
   	"name" varchar NOT NULL,
   	"phone" varchar NOT NULL,
-  	"email" varchar NOT NULL,
   	"headcount" numeric NOT NULL,
-  	"type" "enum_reservations_type" DEFAULT 'individual' NOT NULL,
-  	"company" varchar,
-  	"contact_person" varchar,
-  	"request" varchar,
+  	"child_ages" varchar NOT NULL,
+  	"allergy_note" varchar,
+  	"guardian_confirmed" boolean DEFAULT false,
+  	"privacy_consent" boolean DEFAULT false,
+  	"marketing_consent" boolean DEFAULT false,
+  	"email" varchar,
   	"status" "enum_reservations_status" DEFAULT 'requested' NOT NULL,
-  	"deposit_paid" boolean DEFAULT false,
   	"reminded_at" timestamp(3) with time zone,
   	"cancel_token" varchar,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
+  CREATE TABLE "inquiries" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"kind" "enum_inquiries_kind" DEFAULT 'org' NOT NULL,
+  	"org_name" varchar NOT NULL,
+  	"contact" varchar NOT NULL,
+  	"headcount" numeric NOT NULL,
+  	"preferred_date" varchar NOT NULL,
+  	"preferred_time" "enum_inquiries_preferred_time",
+  	"status" "enum_inquiries_status" DEFAULT 'new',
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
@@ -28,12 +51,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TABLE "programs" (
   	"id" serial PRIMARY KEY NOT NULL,
   	"name" varchar NOT NULL,
-  	"description" varchar NOT NULL,
   	"price" numeric NOT NULL,
-  	"duration_minutes" numeric NOT NULL,
-  	"capacity" numeric,
+  	"price_unit" varchar DEFAULT '1인' NOT NULL,
+  	"duration_minutes" numeric,
+  	"note" varchar,
   	"photo_id" integer,
-  	"kind" "enum_programs_kind" DEFAULT 'instructor' NOT NULL,
+  	"kind" "enum_programs_kind" DEFAULT 'info' NOT NULL,
+  	"capacity" numeric,
+  	"sort_order" numeric DEFAULT 0,
   	"visible" boolean DEFAULT true,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
@@ -57,18 +82,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"date" timestamp(3) with time zone NOT NULL,
   	"reason" varchar,
   	"day" varchar,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
-  );
-  
-  CREATE TABLE "kits" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"name" varchar NOT NULL,
-  	"slug" varchar NOT NULL,
-  	"body" varchar NOT NULL,
-  	"photo_id" integer,
-  	"video_url" varchar,
-  	"safety_rules" varchar NOT NULL,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
@@ -130,10 +143,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"parent_id" integer NOT NULL,
   	"path" varchar NOT NULL,
   	"reservations_id" integer,
+  	"inquiries_id" integer,
   	"programs_id" integer,
   	"slots_id" integer,
   	"closed_days_id" integer,
-  	"kits_id" integer,
   	"media_id" integer,
   	"users_id" integer
   );
@@ -166,31 +179,32 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"id" serial PRIMARY KEY NOT NULL,
   	"notice_visible" boolean DEFAULT false,
   	"notice_text" varchar,
-  	"intro" varchar,
+  	"weekend_info" varchar,
   	"phone" varchar,
   	"address" varchar,
+  	"directions" varchar,
   	"owner_email" varchar,
-  	"group_threshold" numeric,
-  	"deposit_account" varchar,
   	"updated_at" timestamp(3) with time zone,
   	"created_at" timestamp(3) with time zone
   );
   
+  ALTER TABLE "reservations_allergies" ADD CONSTRAINT "reservations_allergies_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."reservations"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "reservations" ADD CONSTRAINT "reservations_slot_id_slots_id_fk" FOREIGN KEY ("slot_id") REFERENCES "public"."slots"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "programs" ADD CONSTRAINT "programs_photo_id_media_id_fk" FOREIGN KEY ("photo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "slots" ADD CONSTRAINT "slots_program_id_programs_id_fk" FOREIGN KEY ("program_id") REFERENCES "public"."programs"("id") ON DELETE set null ON UPDATE no action;
-  ALTER TABLE "kits" ADD CONSTRAINT "kits_photo_id_media_id_fk" FOREIGN KEY ("photo_id") REFERENCES "public"."media"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "users_sessions" ADD CONSTRAINT "users_sessions_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_locked_documents"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_reservations_fk" FOREIGN KEY ("reservations_id") REFERENCES "public"."reservations"("id") ON DELETE cascade ON UPDATE no action;
+  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_inquiries_fk" FOREIGN KEY ("inquiries_id") REFERENCES "public"."inquiries"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_programs_fk" FOREIGN KEY ("programs_id") REFERENCES "public"."programs"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_slots_fk" FOREIGN KEY ("slots_id") REFERENCES "public"."slots"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_closed_days_fk" FOREIGN KEY ("closed_days_id") REFERENCES "public"."closed_days"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_kits_fk" FOREIGN KEY ("kits_id") REFERENCES "public"."kits"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_media_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_preferences"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_users_fk" FOREIGN KEY ("users_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  CREATE INDEX "reservations_allergies_order_idx" ON "reservations_allergies" USING btree ("order");
+  CREATE INDEX "reservations_allergies_parent_idx" ON "reservations_allergies" USING btree ("parent_id");
   CREATE INDEX "reservations_slot_idx" ON "reservations" USING btree ("slot_id");
   CREATE INDEX "reservations_starts_at_idx" ON "reservations" USING btree ("starts_at");
   CREATE INDEX "reservations_phone_idx" ON "reservations" USING btree ("phone");
@@ -198,6 +212,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "reservations_cancel_token_idx" ON "reservations" USING btree ("cancel_token");
   CREATE INDEX "reservations_updated_at_idx" ON "reservations" USING btree ("updated_at");
   CREATE INDEX "reservations_created_at_idx" ON "reservations" USING btree ("created_at");
+  CREATE INDEX "inquiries_updated_at_idx" ON "inquiries" USING btree ("updated_at");
+  CREATE INDEX "inquiries_created_at_idx" ON "inquiries" USING btree ("created_at");
   CREATE INDEX "programs_photo_idx" ON "programs" USING btree ("photo_id");
   CREATE INDEX "programs_updated_at_idx" ON "programs" USING btree ("updated_at");
   CREATE INDEX "programs_created_at_idx" ON "programs" USING btree ("created_at");
@@ -209,10 +225,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE UNIQUE INDEX "closed_days_day_idx" ON "closed_days" USING btree ("day");
   CREATE INDEX "closed_days_updated_at_idx" ON "closed_days" USING btree ("updated_at");
   CREATE INDEX "closed_days_created_at_idx" ON "closed_days" USING btree ("created_at");
-  CREATE UNIQUE INDEX "kits_slug_idx" ON "kits" USING btree ("slug");
-  CREATE INDEX "kits_photo_idx" ON "kits" USING btree ("photo_id");
-  CREATE INDEX "kits_updated_at_idx" ON "kits" USING btree ("updated_at");
-  CREATE INDEX "kits_created_at_idx" ON "kits" USING btree ("created_at");
   CREATE INDEX "media_updated_at_idx" ON "media" USING btree ("updated_at");
   CREATE INDEX "media_created_at_idx" ON "media" USING btree ("created_at");
   CREATE UNIQUE INDEX "media_filename_idx" ON "media" USING btree ("filename");
@@ -229,10 +241,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_parent_idx" ON "payload_locked_documents_rels" USING btree ("parent_id");
   CREATE INDEX "payload_locked_documents_rels_path_idx" ON "payload_locked_documents_rels" USING btree ("path");
   CREATE INDEX "payload_locked_documents_rels_reservations_id_idx" ON "payload_locked_documents_rels" USING btree ("reservations_id");
+  CREATE INDEX "payload_locked_documents_rels_inquiries_id_idx" ON "payload_locked_documents_rels" USING btree ("inquiries_id");
   CREATE INDEX "payload_locked_documents_rels_programs_id_idx" ON "payload_locked_documents_rels" USING btree ("programs_id");
   CREATE INDEX "payload_locked_documents_rels_slots_id_idx" ON "payload_locked_documents_rels" USING btree ("slots_id");
   CREATE INDEX "payload_locked_documents_rels_closed_days_id_idx" ON "payload_locked_documents_rels" USING btree ("closed_days_id");
-  CREATE INDEX "payload_locked_documents_rels_kits_id_idx" ON "payload_locked_documents_rels" USING btree ("kits_id");
   CREATE INDEX "payload_locked_documents_rels_media_id_idx" ON "payload_locked_documents_rels" USING btree ("media_id");
   CREATE INDEX "payload_locked_documents_rels_users_id_idx" ON "payload_locked_documents_rels" USING btree ("users_id");
   CREATE INDEX "payload_preferences_key_idx" ON "payload_preferences" USING btree ("key");
@@ -248,11 +260,12 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   DROP TABLE "reservations" CASCADE;
+   DROP TABLE "reservations_allergies" CASCADE;
+  DROP TABLE "reservations" CASCADE;
+  DROP TABLE "inquiries" CASCADE;
   DROP TABLE "programs" CASCADE;
   DROP TABLE "slots" CASCADE;
   DROP TABLE "closed_days" CASCADE;
-  DROP TABLE "kits" CASCADE;
   DROP TABLE "media" CASCADE;
   DROP TABLE "users_sessions" CASCADE;
   DROP TABLE "users" CASCADE;
@@ -263,7 +276,10 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "payload_preferences_rels" CASCADE;
   DROP TABLE "payload_migrations" CASCADE;
   DROP TABLE "site_settings" CASCADE;
-  DROP TYPE "public"."enum_reservations_type";
+  DROP TYPE "public"."enum_reservations_allergies";
   DROP TYPE "public"."enum_reservations_status";
+  DROP TYPE "public"."enum_inquiries_kind";
+  DROP TYPE "public"."enum_inquiries_preferred_time";
+  DROP TYPE "public"."enum_inquiries_status";
   DROP TYPE "public"."enum_programs_kind";`)
 }

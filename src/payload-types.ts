@@ -68,10 +68,10 @@ export interface Config {
   blocks: {};
   collections: {
     reservations: Reservation;
+    inquiries: Inquiry;
     programs: Program;
     slots: Slot;
     closedDays: ClosedDay;
-    kits: Kit;
     media: Media;
     users: User;
     'payload-kv': PayloadKv;
@@ -82,10 +82,10 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     reservations: ReservationsSelect<false> | ReservationsSelect<true>;
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     programs: ProgramsSelect<false> | ProgramsSelect<true>;
     slots: SlotsSelect<false> | SlotsSelect<true>;
     closedDays: ClosedDaysSelect<false> | ClosedDaysSelect<true>;
-    kits: KitsSelect<false> | KitsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -141,18 +141,28 @@ export interface Reservation {
   startsAt?: string | null;
   name: string;
   phone: string;
-  email: string;
   headcount: number;
-  type: 'individual' | 'group';
-  company?: string | null;
-  contactPerson?: string | null;
-  request?: string | null;
   /**
-   * 확정·거절·취소로 바꾸면 고객에게 메일이 갑니다.
+   * 예: 6살, 8살. 아이 실명은 받지 않습니다.
+   */
+  childAges: string;
+  /**
+   * 우유·유제품 알레르기가 있으면 신청을 받지 않습니다.
+   */
+  allergies: ('wheat' | 'other' | 'none')[];
+  allergyNote?: string | null;
+  guardianConfirmed?: boolean | null;
+  privacyConsent?: boolean | null;
+  marketingConsent?: boolean | null;
+  /**
+   * 받지 않는 항목입니다. 관리자가 적어 두면 확정·거절 메일이 갑니다.
+   */
+  email?: string | null;
+  /**
+   * 확정 여부는 전날 저녁 문자로 알립니다. 이메일이 있는 예약만 메일도 갑니다.
    */
   status: 'requested' | 'confirmed' | 'rejected' | 'cancelled' | 'noShow';
   noShowHistory?: string | null;
-  depositPaid?: boolean | null;
   remindedAt?: string | null;
   cancelToken?: string | null;
   updatedAt: string;
@@ -171,7 +181,7 @@ export interface Slot {
    */
   startTime: string;
   /**
-   * 비우면 프로그램의 기본 정원을 씁니다. 0이면 마감입니다.
+   * 비우면 체험의 기본 정원을 씁니다. 0이면 마감입니다.
    */
   capacity?: number | null;
   day?: string | null;
@@ -187,15 +197,23 @@ export interface Slot {
 export interface Program {
   id: number;
   name: string;
-  description: string;
   price: number;
-  durationMinutes: number;
   /**
-   * 강사 체험의 회차당 기본 정원입니다.
+   * 예: 1인, 피자 1판. 가격 앞에 붙어 "피자 1판 25,000원"처럼 보입니다.
+   */
+  priceUnit: string;
+  durationMinutes?: number | null;
+  /**
+   * 예: 한 판을 가족이 함께 만들어 나눠 먹어요
+   */
+  note?: string | null;
+  photo?: (number | null) | Media;
+  kind: 'booking' | 'info';
+  /**
+   * 평일 신청을 받는 체험의 회차당 기본 정원입니다.
    */
   capacity?: number | null;
-  photo?: (number | null) | Media;
-  kind: 'instructor' | 'self';
+  sortOrder?: number | null;
   visible?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -221,6 +239,22 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries".
+ */
+export interface Inquiry {
+  id: number;
+  kind: 'org' | 'party';
+  orgName: string;
+  contact: string;
+  headcount: number;
+  preferredDate: string;
+  preferredTime?: ('11:00' | '13:00' | '15:00') | null;
+  status?: ('new' | 'contacted') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "closedDays".
  */
 export interface ClosedDay {
@@ -228,32 +262,6 @@ export interface ClosedDay {
   date: string;
   reason?: string | null;
   day?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * 키트의 QR 코드는 /kit/주소 로 연결합니다.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "kits".
- */
-export interface Kit {
-  id: number;
-  name: string;
-  /**
-   * 영문 소문자, 숫자, 하이픈만. 예: feed-kit
-   */
-  slug: string;
-  /**
-   * 빈 줄로 문단을 나눕니다.
-   */
-  body: string;
-  photo?: (number | null) | Media;
-  videoUrl?: string | null;
-  /**
-   * 한 줄에 하나씩 적습니다.
-   */
-  safetyRules: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -312,6 +320,10 @@ export interface PayloadLockedDocument {
         value: number | Reservation;
       } | null)
     | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
+      } | null)
+    | ({
         relationTo: 'programs';
         value: number | Program;
       } | null)
@@ -322,10 +334,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'closedDays';
         value: number | ClosedDay;
-      } | null)
-    | ({
-        relationTo: 'kits';
-        value: number | Kit;
       } | null)
     | ({
         relationTo: 'media';
@@ -386,17 +394,33 @@ export interface ReservationsSelect<T extends boolean = true> {
   startsAt?: T;
   name?: T;
   phone?: T;
-  email?: T;
   headcount?: T;
-  type?: T;
-  company?: T;
-  contactPerson?: T;
-  request?: T;
+  childAges?: T;
+  allergies?: T;
+  allergyNote?: T;
+  guardianConfirmed?: T;
+  privacyConsent?: T;
+  marketingConsent?: T;
+  email?: T;
   status?: T;
   noShowHistory?: T;
-  depositPaid?: T;
   remindedAt?: T;
   cancelToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  kind?: T;
+  orgName?: T;
+  contact?: T;
+  headcount?: T;
+  preferredDate?: T;
+  preferredTime?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -406,12 +430,14 @@ export interface ReservationsSelect<T extends boolean = true> {
  */
 export interface ProgramsSelect<T extends boolean = true> {
   name?: T;
-  description?: T;
   price?: T;
+  priceUnit?: T;
   durationMinutes?: T;
-  capacity?: T;
+  note?: T;
   photo?: T;
   kind?: T;
+  capacity?: T;
+  sortOrder?: T;
   visible?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -439,20 +465,6 @@ export interface ClosedDaysSelect<T extends boolean = true> {
   date?: T;
   reason?: T;
   day?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "kits_select".
- */
-export interface KitsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  body?: T;
-  photo?: T;
-  videoUrl?: T;
-  safetyRules?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -546,20 +558,16 @@ export interface SiteSetting {
   noticeVisible?: boolean | null;
   noticeText?: string | null;
   /**
-   * 빈 줄로 문단을 나눕니다.
+   * 주말 시간표와 전화 예약 안내. 빈 줄로 문단을 나눕니다.
    */
-  intro?: string | null;
+  weekendInfo?: string | null;
   phone?: string | null;
   address?: string | null;
+  /**
+   * 한 줄에 하나씩: 주차, 버스, 본관과 별관 위치
+   */
+  directions?: string | null;
   ownerEmail?: string | null;
-  /**
-   * 이 인원 이상은 단체로 신청받습니다. 비우면 기준이 없습니다.
-   */
-  groupThreshold?: number | null;
-  /**
-   * 비우면 예약금을 받지 않습니다. 예: 농협 000-0000-0000 기림목장 / 1인 5,000원
-   */
-  depositAccount?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -570,12 +578,11 @@ export interface SiteSetting {
 export interface SiteSettingsSelect<T extends boolean = true> {
   noticeVisible?: T;
   noticeText?: T;
-  intro?: T;
+  weekendInfo?: T;
   phone?: T;
   address?: T;
+  directions?: T;
   ownerEmail?: T;
-  groupThreshold?: T;
-  depositAccount?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

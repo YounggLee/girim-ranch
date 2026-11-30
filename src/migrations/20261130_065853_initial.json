@@ -2,6 +2,89 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.reservations_allergies": {
+      "name": "reservations_allergies",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_reservations_allergies",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reservations_allergies_order_idx": {
+          "name": "reservations_allergies_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reservations_allergies_parent_idx": {
+          "name": "reservations_allergies_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reservations_allergies_parent_fk": {
+          "name": "reservations_allergies_parent_fk",
+          "tableFrom": "reservations_allergies",
+          "tableTo": "reservations",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.reservations": {
       "name": "reservations",
       "schema": "",
@@ -36,40 +119,47 @@
           "primaryKey": false,
           "notNull": true
         },
-        "email": {
-          "name": "email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
         "headcount": {
           "name": "headcount",
           "type": "numeric",
           "primaryKey": false,
           "notNull": true
         },
-        "type": {
-          "name": "type",
-          "type": "enum_reservations_type",
-          "typeSchema": "public",
+        "child_ages": {
+          "name": "child_ages",
+          "type": "varchar",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'individual'"
+          "notNull": true
         },
-        "company": {
-          "name": "company",
+        "allergy_note": {
+          "name": "allergy_note",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "contact_person": {
-          "name": "contact_person",
-          "type": "varchar",
+        "guardian_confirmed": {
+          "name": "guardian_confirmed",
+          "type": "boolean",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "default": false
         },
-        "request": {
-          "name": "request",
+        "privacy_consent": {
+          "name": "privacy_consent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "marketing_consent": {
+          "name": "marketing_consent",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "email": {
+          "name": "email",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -81,13 +171,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'requested'"
-        },
-        "deposit_paid": {
-          "name": "deposit_paid",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
         },
         "reminded_at": {
           "name": "reminded_at",
@@ -244,6 +327,117 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.inquiries": {
+      "name": "inquiries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_inquiries_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'org'"
+        },
+        "org_name": {
+          "name": "org_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact": {
+          "name": "contact",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "headcount": {
+          "name": "headcount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preferred_date": {
+          "name": "preferred_date",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preferred_time": {
+          "name": "preferred_time",
+          "type": "enum_inquiries_preferred_time",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_inquiries_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'new'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "inquiries_updated_at_idx": {
+          "name": "inquiries_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "inquiries_created_at_idx": {
+          "name": "inquiries_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.programs": {
       "name": "programs",
       "schema": "",
@@ -260,27 +454,28 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
         "price": {
           "name": "price",
           "type": "numeric",
           "primaryKey": false,
           "notNull": true
         },
+        "price_unit": {
+          "name": "price_unit",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'1인'"
+        },
         "duration_minutes": {
           "name": "duration_minutes",
           "type": "numeric",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "capacity": {
-          "name": "capacity",
-          "type": "numeric",
+        "note": {
+          "name": "note",
+          "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
@@ -296,7 +491,20 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'instructor'"
+          "default": "'info'"
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
         },
         "visible": {
           "name": "visible",
@@ -644,150 +852,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.kits": {
-      "name": "kits",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "photo_id": {
-          "name": "photo_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "video_url": {
-          "name": "video_url",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "safety_rules": {
-          "name": "safety_rules",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "kits_slug_idx": {
-          "name": "kits_slug_idx",
-          "columns": [
-            {
-              "expression": "slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "kits_photo_idx": {
-          "name": "kits_photo_idx",
-          "columns": [
-            {
-              "expression": "photo_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "kits_updated_at_idx": {
-          "name": "kits_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "kits_created_at_idx": {
-          "name": "kits_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "kits_photo_id_media_id_fk": {
-          "name": "kits_photo_id_media_id_fk",
-          "tableFrom": "kits",
-          "tableTo": "media",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1315,6 +1379,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "inquiries_id": {
+          "name": "inquiries_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "programs_id": {
           "name": "programs_id",
           "type": "integer",
@@ -1329,12 +1399,6 @@
         },
         "closed_days_id": {
           "name": "closed_days_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kits_id": {
-          "name": "kits_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -1413,6 +1477,21 @@
           "method": "btree",
           "with": {}
         },
+        "payload_locked_documents_rels_inquiries_id_idx": {
+          "name": "payload_locked_documents_rels_inquiries_id_idx",
+          "columns": [
+            {
+              "expression": "inquiries_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "payload_locked_documents_rels_programs_id_idx": {
           "name": "payload_locked_documents_rels_programs_id_idx",
           "columns": [
@@ -1448,21 +1527,6 @@
           "columns": [
             {
               "expression": "closed_days_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_kits_id_idx": {
-          "name": "payload_locked_documents_rels_kits_id_idx",
-          "columns": [
-            {
-              "expression": "kits_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1531,6 +1595,19 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
+        "payload_locked_documents_rels_inquiries_fk": {
+          "name": "payload_locked_documents_rels_inquiries_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "inquiries",
+          "columnsFrom": [
+            "inquiries_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "payload_locked_documents_rels_programs_fk": {
           "name": "payload_locked_documents_rels_programs_fk",
           "tableFrom": "payload_locked_documents_rels",
@@ -1563,19 +1640,6 @@
           "tableTo": "closed_days",
           "columnsFrom": [
             "closed_days_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_kits_fk": {
-          "name": "payload_locked_documents_rels_kits_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "kits",
-          "columnsFrom": [
-            "kits_id"
           ],
           "columnsTo": [
             "id"
@@ -1937,8 +2001,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "intro": {
-          "name": "intro",
+        "weekend_info": {
+          "name": "weekend_info",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -1955,20 +2019,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "owner_email": {
-          "name": "owner_email",
+        "directions": {
+          "name": "directions",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
         },
-        "group_threshold": {
-          "name": "group_threshold",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deposit_account": {
-          "name": "deposit_account",
+        "owner_email": {
+          "name": "owner_email",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
@@ -1996,12 +2054,13 @@
     }
   },
   "enums": {
-    "public.enum_reservations_type": {
-      "name": "enum_reservations_type",
+    "public.enum_reservations_allergies": {
+      "name": "enum_reservations_allergies",
       "schema": "public",
       "values": [
-        "individual",
-        "group"
+        "wheat",
+        "other",
+        "none"
       ]
     },
     "public.enum_reservations_status": {
@@ -2015,12 +2074,37 @@
         "noShow"
       ]
     },
+    "public.enum_inquiries_kind": {
+      "name": "enum_inquiries_kind",
+      "schema": "public",
+      "values": [
+        "org",
+        "party"
+      ]
+    },
+    "public.enum_inquiries_preferred_time": {
+      "name": "enum_inquiries_preferred_time",
+      "schema": "public",
+      "values": [
+        "11:00",
+        "13:00",
+        "15:00"
+      ]
+    },
+    "public.enum_inquiries_status": {
+      "name": "enum_inquiries_status",
+      "schema": "public",
+      "values": [
+        "new",
+        "contacted"
+      ]
+    },
     "public.enum_programs_kind": {
       "name": "enum_programs_kind",
       "schema": "public",
       "values": [
-        "instructor",
-        "self"
+        "booking",
+        "info"
       ]
     }
   },
@@ -2034,6 +2118,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "24cf991e-6a8c-4d6e-8af9-8f4e96026386",
+  "id": "6095b246-1220-4d25-9b5c-88b798fdcff1",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

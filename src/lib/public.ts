@@ -12,6 +12,6 @@ export const photoOf = (p: Program | { photo?: unknown }) => (typeof p.photo ===
 
 export async function visiblePrograms() {
   const payload = await payloadClient()
-  const { docs } = await payload.find({ collection: 'programs', where: { visible: { equals: true } }, sort: 'price', pagination: false, depth: 1 })
+  const { docs } = await payload.find({ collection: 'programs', where: { visible: { equals: true } }, sort: 'sortOrder', pagination: false, depth: 1 })
   return docs
 }
