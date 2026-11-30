@@ -30,11 +30,11 @@ export default async function HomePage() {
             {notice && <p className="notice">{notice}</p>}
             <p className="kicker">세종 조치원 · 도도리파크</p>
             <h1>
-              목장 우유 카페,
+              최고 등급 목장 우유,
               <br />
               기림목장 밀크샵
             </h1>
-            <p className="lead">목장 우유와 아이스크림을 파는 카페입니다. 카페에서 버터·아이스크림·화덕피자 만들기 체험도 예약을 받아 운영해요.</p>
+            <p className="lead">세균수 1A등급·체세포수 1등급. 기림목장에서 짠 최고 등급 원유로 아이스크림과 라떼를 만드는 카페입니다. 버터·아이스크림·화덕피자 만들기 체험도 예약받아요.</p>
             <dl className="hours">
               {CAFE_HOURS.map((h) => (
                 <div key={h.days}>
