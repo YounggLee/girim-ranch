@@ -67,7 +67,7 @@ export async function mailRejected(payload: Payload, r: Full) {
     '',
     summary(r),
     '',
-    `다른 시간 보기: ${siteUrl()}/programs`,
+    `다른 시간 보기: ${siteUrl()}/#programs`,
     s.phone && `문의: ${s.phone}`,
   ])
 }

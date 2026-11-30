@@ -214,7 +214,7 @@ describe('개인정보 접근', () => {
     await createReservation(payload, person(s.id))
     await expect(payload.find({ collection: 'reservations', overrideAccess: false })).rejects.toThrow()
     await expect(
-      payload.create({ collection: 'reservations', overrideAccess: false, data: { slot: s.id, name: 'x', phone: '01012345678', email: 'a@b.cd', headcount: 1, type: 'individual' } }),
+      payload.create({ collection: 'reservations', overrideAccess: false, data: { slot: s.id, name: 'x', phone: '01012345678', email: 'a@b.cd', headcount: 1, type: 'individual', status: 'requested' } }),
     ).rejects.toThrow()
   })
 })

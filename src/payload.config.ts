@@ -16,6 +16,7 @@ import { Reservations } from './collections/Reservations'
 import { Slots } from './collections/Slots'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
+import { migrations } from './migrations'
 import { consoleEmail } from './lib/consoleEmail'
 import { sendReminders } from './lib/reservations'
 
@@ -53,7 +54,8 @@ export default buildConfig({
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
-  db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL || '' } }),
+  // Production applies pending migrations on start; development keeps pushing the schema.
+  db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL || '' }, prodMigrations: migrations }),
   email: process.env.RESEND_API_KEY
     ? resendAdapter({
         apiKey: process.env.RESEND_API_KEY,

@@ -1,0 +1,69 @@
+/* Palette and type as start.mjs printed them (moss-sand, zilla), with Hangul faces after the dealt Latin ones. */
+:root {
+  --p-bg: #ddd6c6; --p-surface: #d2cab8; --p-ink: #2a2a26; --p-muted: #55534b;
+  --p-accent: #4f6238; --p-accent-ink: #ffffff; --p-action: #4f6238; --p-action-ink: #ffffff;
+  --p-inv-bg: #2a2a26; --p-inv-surface: #353430; --p-inv-ink: #ddd6c6; --p-inv-muted: #a39e92;
+  --p-inv-accent: #ddd6c6; --p-inv-accent-ink: #2a2a26; --p-inv-action: #ddd6c6; --p-inv-action-ink: #2a2a26;
+  --font-display: "Zilla Slab", "Gowun Batang", Georgia, serif;
+  --font-text: "Rethink Sans", "Noto Sans KR", system-ui, sans-serif;
+  --display-weight: 400;
+  --display-tracking: -0.018em;
+}
+
+/* Korean breaks between words, never inside one */
+:where(h1, h2, h3, p, li, dd, address, .close__word) { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* offer: two groups and two program photographs */
+#programs .pl-photo { --pl-r: .8; --pl-head: 150px; }
+#programs .stack-7 > * + * { margin-top: var(--s-7); }
+#programs .rows__meta { color: var(--muted); }
+#programs .group-label { margin-bottom: var(--s-3); }
+
+/* the place: three squares in a row */
+.row3 .pl-photo { --pl-r: 1; --pl-head: 190px; }
+@media (max-width: 639px) {
+  .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row3 .pl-photo:nth-child(1) { grid-column: 1 / -1; }
+}
+/* a phone puts the two program photographs side by side under the lists */
+@media (max-width: 639px) {
+  #programs .grid--top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #programs .grid--top > .span-6 { grid-column: 1 / -1; }
+  #programs .pl-photo { --pl-r: 1.3333; }
+  #programs .stack-7 > * + * { margin-top: var(--s-6); }
+}
+/* the tablet stacks these into two screens */
+@media (min-width: 640px) and (max-width: 1023px) { #programs, #ranch { --h: 2; } }
+.intro p + p { margin-top: var(--s-4); }
+
+/* visit */
+.visit-map { width: 100%; aspect-ratio: 4 / 3; background: var(--p-surface); }
+
+/* inner pages (reservation, cancel, kit): plain flow, not the one-screen sections of the home page */
+main.sub > section { height: auto; min-height: calc(100svh - var(--nav)); }
+.sub-head { display: grid; gap: var(--s-4); margin-bottom: var(--s-7); max-width: 760px; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); color: var(--muted); font-size: var(--t-body); }
+.slot-day + .slot-day { margin-top: var(--s-6); }
+.slot-day h3 { font: 500 var(--t-body)/1.5 var(--font-text); margin-bottom: var(--s-3); }
+.slots { display: flex; flex-wrap: wrap; gap: var(--s-3); list-style: none; padding: 0; margin: 0; }
+.slot { position: relative; }
+.slot input { position: absolute; opacity: 0; inset: 0; }
+.slot label { display: grid; min-width: 132px; min-height: 64px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--p-bg); cursor: pointer; font-weight: 500; }
+.slot label small { font-weight: 400; color: var(--muted); font-size: var(--t-small); }
+.slot input:checked + label { border: 2px solid var(--action); padding: calc(var(--s-3) - 1px) calc(var(--s-4) - 1px); }
+.slot input:focus-visible + label { outline: 2px solid var(--action); outline-offset: 2px; }
+.slot input:disabled + label { opacity: .55; cursor: not-allowed; text-decoration: line-through; }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.field legend { padding: 0; margin-bottom: var(--s-2); }
+.choice { display: flex; gap: var(--s-5); align-items: center; min-height: 48px; font-weight: 400; font-size: var(--t-body); }
+.choice label { display: inline-flex; gap: var(--s-2); align-items: center; min-height: 44px; }
+.choice input { width: 20px; height: 20px; accent-color: var(--action); }
+.reserve-grid { display: grid; gap: var(--s-8); }
+@media (min-width: 1024px) { .reserve-grid { grid-template-columns: 7fr 5fr; } }
+.panel-note { background: var(--p-surface); padding: var(--s-6); display: grid; gap: var(--s-3); align-content: start; }
+.notice-ok { background: var(--p-surface); padding: var(--s-6); display: grid; gap: var(--s-3); max-width: 640px; }
+.rules { display: grid; gap: var(--s-3); padding-left: 1.2em; }
+.rules li { font-size: var(--t-body); line-height: 1.6; }
+.kit-body p + p { margin-top: var(--s-4); }
+.sub-footer { border-top: 1px solid var(--line); padding-block: var(--s-6) calc(var(--s-6) + var(--bar)); }
+.sub-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); justify-content: space-between; font-size: var(--t-small); color: var(--muted); }
